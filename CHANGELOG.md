@@ -21,6 +21,11 @@
 - A percent-encoded file name in a `$ref` (`shared%20models.yaml`) is found.
 - A malformed `%` sequence in a `$ref` is shown as unresolved instead of
   being read as plain text.
+- A JSON file is recognized as a spec only when `openapi` or `swagger` is a
+  member of its root object. A JSON file that merely contains such a member
+  deeper inside (a tool configuration, for example) is no longer treated as
+  a spec. A YAML spec whose header key is quoted (`"openapi": 3.1.0`) is now
+  recognized.
 
 ## [2026.4.2]
 
