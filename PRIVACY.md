@@ -1,4 +1,4 @@
-# Privacy Policy — OpenAPI Companion
+# Privacy Policy: OpenAPI Companion
 
 **Effective date:** 2026-12-01
 
@@ -9,7 +9,7 @@ is nothing to disclose beyond what's below.
 ## What this plugin collects
 
 **Nothing.** OpenAPI Companion does not collect, transmit, or sell
-any data — no source code, no file contents, no usage analytics, no
+any data: no source code, no file contents, no usage analytics, no
 telemetry, no personally identifiable information. The one way data about
 this plugin can leave your machine is an error report about the plugin itself
 that you send through the IDE: see **Error reports** below.
@@ -40,7 +40,7 @@ read it:
   dumps and, when the IDE adds them, a performance snapshot and metrics; plus
   anything you write in the dialog.
 - It is handled under JetBrains' privacy policy and the JetBrains Marketplace
-  terms. Gap Hunter Labs uses these reports only to fix the plugin.
+  terms. I use these reports only to fix the plugin.
 
 ## Network access
 
@@ -48,12 +48,12 @@ read it:
 (see above). OpenAPI Companion makes zero network calls during normal
 operation. Every `$ref` resolution it performs runs entirely in-process,
 inside your IDE, against local files already on disk. Nothing you write,
-open, or edit is ever sent anywhere — an `http(s)://` `$ref` is shown as
+open, or edit is ever sent anywhere. An `http(s)://` `$ref` is shown as
 unresolved rather than fetched over the network.
 
 The one narrow exception: this plugin is 100% Paid (no free tier), so
 the IDE's built-in `LicensingFacade` validates a purchased license
-locally against JetBrains' own licensing infrastructure — the same
+locally against JetBrains' own licensing infrastructure, the same
 mechanism every commercial JetBrains-ecosystem plugin uses, entirely
 separate from and unrelated to the plugin's actual `$ref`-resolution
 logic, which still never leaves your machine.
