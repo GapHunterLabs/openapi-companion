@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [2026.4.3]
+
+### Changed
+
+- New plugin icon, in light and dark versions.
+
 ### Fixed
 
 - The rating prompt now really deletes the list of file paths and lines that
@@ -205,7 +211,8 @@
 - No full JSON Schema instance validation (OAS 3.1 type unions
   included), a meaningfully larger scope than reference resolution.
 
-[Unreleased]: https://github.com/GapHunterLabs/openapi-companion/compare/2026.4.2...HEAD
+[Unreleased]: https://github.com/GapHunterLabs/openapi-companion/compare/2026.4.3...HEAD
+[2026.4.3]: https://github.com/GapHunterLabs/openapi-companion/compare/2026.4.2...2026.4.3
 [2026.4.2]: https://github.com/GapHunterLabs/openapi-companion/compare/2026.4.1...2026.4.2
 [2026.4.1]: https://github.com/GapHunterLabs/openapi-companion/compare/2026.4.0...2026.4.1
 [2026.4.0]: https://github.com/GapHunterLabs/openapi-companion/compare/2026.3.1...2026.4.0
