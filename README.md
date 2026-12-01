@@ -20,38 +20,20 @@ license once the free trial ends.
 
 ## Why it exists
 
-Built from real, current evidence across four independent sources in
-this exact space, not assumptions:
-
-- **OpenAPI Editor** (Sebastian Monte, paid, 47,670 downloads): a
-  multi-year, recurring pattern across real reviews (2021 through
-  2025) of falling two or more JetBrains releases behind after every
-  new IDE version -- "Not worth buying until its fixed," "the fix
-  requires several weeks" -- plus a direct functional gap: *"Doesn't
-  support external references; not usable."*
-- **OpenAPI (Swagger) Editor** (42Crunch, freemium, ~700K downloads):
-  *"please fix the high memory usage when the live preview is open...
-  it keep on growing until the IDE crashes,"* plus incomplete OAS 3.1
-  support despite advertising it.
-- **Zalando OpenAPI Editor** (free, abandoned since 2023, ~722K
-  downloads): *"Makes the whole IDE pretty much unusable on large
-  openapi files. We have like 10+ seconds lags every couple seconds."*
-- JetBrains's own bundled OpenAPI plugin -- independently documented
-  elsewhere in this catalog (`api-security-companion`'s own evidence
-  trail) as *"catastrophically slow... turned into torture"* even on
-  small 10-15-endpoint files.
-
-Four different vendors, four different pricing models, the same real
-gap: nobody in this space reliably resolves external references without
-freezing the IDE.
+In an OpenAPI spec split across files, `$ref` is how paths, schemas and
+responses point at each other, and resolving external references reliably
+on large specs, without slowing the IDE, is the hard part. A broken `$ref`
+usually surfaces only when code generation or the docs build fails. This
+plugin adds Ctrl+Click / Ctrl+B go-to-definition for `$ref` values in JSON
+or YAML specs, resolved entirely against local files, and warns on any
+`$ref` that doesn't resolve.
 
 ## Why built this way
 
 - **No HTTP client anywhere in this plugin.** `$ref` resolution walks
   local files only (`VfsUtilCore.findRelativeFile`, the same confirmed
   pattern `json-schema-companion` already uses) -- an `http(s)://` ref
-  simply shows as unresolved, never a network fetch. Direct fix for the
-  "not usable" external-reference gap above.
+  simply shows as unresolved, never a network fetch.
 - **Two independent PSI backends, not one lenient parser.** OpenAPI
   specs are written in JSON and YAML close to interchangeably in
   practice, so this plugin resolves `$ref` natively against both --
@@ -63,8 +45,7 @@ freezing the IDE.
   this catalog.
 - Every rule here is a normal `Annotator`/`PsiReferenceContributor`,
   which the platform's own background daemon already schedules off the
-  UI thread -- the direct fix for the memory-leak/10-second-lag/
-  "torture" complaints above, all of which are IDE-freezing bugs.
+  UI thread, so resolving references never freezes the IDE.
 
 ## Usage
 
