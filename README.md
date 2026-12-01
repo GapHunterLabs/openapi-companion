@@ -54,6 +54,13 @@ Open a JSON or YAML file with a top-level `openapi: "3.x"` or `swagger:
 pointers and cross-file references both navigate to the real
 definition. A `$ref` that doesn't resolve is flagged with a warning.
 
+The same works inside split-out fragment files (no top-level `openapi:`
+key) once a spec points at them, directly or through other fragments up
+to 8 files away. A YAML or JSON file that no spec uses, such as a
+standalone JSON Schema, is left to the IDE. Percent-encoded characters
+in a `$ref` are decoded (`%20` is a space, `+` stays a plus sign), and
+a malformed `%` sequence is reported as unresolved.
+
 ### Potentially unused components
 
 A reusable component that no `$ref` anywhere in the project points to

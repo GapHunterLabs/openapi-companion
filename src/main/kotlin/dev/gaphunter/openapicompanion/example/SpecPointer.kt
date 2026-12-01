@@ -37,8 +37,9 @@ object SpecPointer {
     }
 
     /** `%XX` sequences decoded as UTF-8, `+` left alone (it isn't a space in
-     * a URI fragment). Null when a `%` isn't followed by two hex digits. */
-    private fun percentDecode(text: String): String? {
+     * a URI fragment). Null when a `%` isn't followed by two hex digits.
+     * Shared with the go-to-definition resolvers so both read a ref alike. */
+    fun percentDecode(text: String): String? {
         if ('%' !in text) return text
         val bytes = ByteArrayOutputStream()
         var i = 0

@@ -14,6 +14,13 @@
   once, and the rating prompt still shows only once.
 - After 500 counted findings the counter stops tracking instead of relying
   on a reset, so the rating prompt can't come back.
+- Ctrl+Click on a `$ref` written inside a split-out fragment file navigates
+  when a spec points at that fragment, directly or through other fragments.
+  It used to work only in files with an `openapi:` or `swagger:` header.
+- A `+` in a `$ref` pointer stays a plus sign instead of becoming a space.
+- A percent-encoded file name in a `$ref` (`shared%20models.yaml`) is found.
+- A malformed `%` sequence in a `$ref` is shown as unresolved instead of
+  being read as plain text.
 
 ## [2026.4.2]
 

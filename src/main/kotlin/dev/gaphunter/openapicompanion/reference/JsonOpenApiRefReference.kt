@@ -8,8 +8,8 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiReferenceBase
 import dev.gaphunter.openapicompanion.licensing.CheckLicense
+import dev.gaphunter.openapicompanion.example.SpecPointer
 import dev.gaphunter.openapicompanion.pointer.JsonPointer
-import java.net.URLDecoder
 
 /**
  * Resolves a `$ref` value inside a JSON-formatted OpenAPI/Swagger spec
@@ -55,14 +55,11 @@ class JsonOpenApiRefReference(
         val targetFile: JsonFile = if (filePart.isBlank()) {
             element.containingFile as? JsonFile ?: return null
         } else {
-            resolveLocalFile(filePart) ?: return null
+            resolveLocalFile(SpecPointer.percentDecode(filePart) ?: return null) ?: return null
         }
 
-        val decodedPointer = try {
-            URLDecoder.decode(pointerPart, "UTF-8")
-        } catch (e: Exception) {
-            pointerPart
-        }
+        // `%XX` decoded, `+` kept: a URI fragment isn't form data. A malformed `%` leaves the ref unresolved.
+        val decodedPointer = SpecPointer.percentDecode(pointerPart) ?: return null
         if (decodedPointer.isEmpty()) return targetFile.topLevelValue ?: targetFile
 
         val root = targetFile.topLevelValue ?: return null

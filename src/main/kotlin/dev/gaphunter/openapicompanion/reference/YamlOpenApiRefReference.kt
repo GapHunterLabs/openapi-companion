@@ -8,8 +8,8 @@ import com.intellij.psi.PsiReferenceBase
 import dev.gaphunter.openapicompanion.licensing.CheckLicense
 import dev.gaphunter.openapicompanion.pointer.YamlPointer
 import org.jetbrains.yaml.psi.YAMLFile
+import dev.gaphunter.openapicompanion.example.SpecPointer
 import org.jetbrains.yaml.psi.YAMLScalar
-import java.net.URLDecoder
 
 /**
  * YAML counterpart of [JsonOpenApiRefReference] -- same resolution
@@ -40,14 +40,11 @@ class YamlOpenApiRefReference(
         val targetFile: YAMLFile = if (filePart.isBlank()) {
             element.containingFile as? YAMLFile ?: return null
         } else {
-            resolveLocalFile(filePart) ?: return null
+            resolveLocalFile(SpecPointer.percentDecode(filePart) ?: return null) ?: return null
         }
 
-        val decodedPointer = try {
-            URLDecoder.decode(pointerPart, "UTF-8")
-        } catch (e: Exception) {
-            pointerPart
-        }
+        // `%XX` decoded, `+` kept: a URI fragment isn't form data. A malformed `%` leaves the ref unresolved.
+        val decodedPointer = SpecPointer.percentDecode(pointerPart) ?: return null
         val root = targetFile.documents.firstOrNull()?.topLevelValue
         if (decodedPointer.isEmpty()) return root ?: targetFile
         if (root == null) return null

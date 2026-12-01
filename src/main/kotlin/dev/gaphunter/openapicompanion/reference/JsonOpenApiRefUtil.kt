@@ -2,7 +2,6 @@ package dev.gaphunter.openapicompanion.reference
 
 import com.intellij.json.psi.JsonProperty
 import com.intellij.json.psi.JsonStringLiteral
-import dev.gaphunter.openapicompanion.detection.OpenApiDetector
 
 private const val REF_KEYWORD = "\$ref"
 
@@ -18,7 +17,7 @@ object JsonOpenApiRefUtil {
         val property = literal.parent as? JsonProperty ?: return null
         if (property.name != REF_KEYWORD) return null
         if (property.value !== literal) return null
-        if (OpenApiDetector.detect(literal.containingFile.text) == null) return null
+        if (!SpecMembership.isPartOfSpec(literal.containingFile)) return null
         return property
     }
 }
