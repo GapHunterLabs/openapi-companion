@@ -4,6 +4,7 @@ import com.intellij.json.psi.JsonStringLiteral
 import com.intellij.lang.annotation.AnnotationHolder
 import com.intellij.lang.annotation.Annotator
 import com.intellij.lang.annotation.HighlightSeverity
+import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import dev.gaphunter.openapicompanion.detection.OpenApiDetector
 import dev.gaphunter.openapicompanion.detection.RefConventionMismatch
@@ -28,31 +29,40 @@ import org.jetbrains.yaml.psi.YAMLScalar
  * already return null unconditionally when unlicensed (100% Paid, no
  * free tier), so without this special case every single `$ref` would
  * misleadingly look broken instead of explaining why.
+ *
+ * [isLicensed] and [recordHit] are injectable so tests can check the real
+ * messages without a live license and without writing to the IDE's settings.
+ * The license is asked once per element, before anything is resolved.
  */
-class OpenApiRefAnnotator : Annotator {
+class OpenApiRefAnnotator(
+    private val isLicensed: () -> Boolean = { CheckLicense.isLicensed() == true },
+    private val recordHit: (Project, String) -> Unit = { project, key -> ReviewPrompt.recordHit(project, key) },
+) : Annotator {
     override fun annotate(element: PsiElement, holder: AnnotationHolder) {
         val refText: String
-        val resolves: Boolean
+        val resolve: (() -> Boolean) -> Boolean
         when (element) {
             is JsonStringLiteral -> {
                 JsonOpenApiRefUtil.asRefProperty(element) ?: return
                 refText = element.value
-                resolves = JsonOpenApiRefReference(element).resolve() != null
+                resolve = { licensed -> JsonOpenApiRefReference(element, licensed).resolve() != null }
             }
             is YAMLScalar -> {
                 YamlOpenApiRefUtil.asRefKeyValue(element) ?: return
                 refText = element.textValue
-                resolves = YamlOpenApiRefReference(element).resolve() != null
+                resolve = { licensed -> YamlOpenApiRefReference(element, licensed).resolve() != null }
             }
             else -> return
         }
 
-        if (CheckLicense.isLicensed() != true) {
+        if (!isLicensed()) {
             holder.newAnnotation(HighlightSeverity.WEAK_WARNING, "OpenAPI Companion: license required to resolve \$ref values")
                 .range(element.textRange)
                 .create()
             return
         }
+        // Already checked above; the reference must not ask again and get a different answer mid-pass.
+        val resolves = resolve { true }
 
         if (!resolves) {
             val specVersion = OpenApiDetector.detect(element.containingFile.text)
@@ -70,7 +80,7 @@ class OpenApiRefAnnotator : Annotator {
             // problem in the user's spec, and must never inflate the counter.
             val file = element.containingFile
             val lineNumber = file.viewProvider.document?.getLineNumber(element.textRange.startOffset)?.plus(1) ?: 0
-            ReviewPrompt.recordHit(file.project, "${file.virtualFile?.path}:$lineNumber:$refText")
+            recordHit(file.project, "${file.virtualFile?.path}:$lineNumber:$refText")
         }
     }
 }

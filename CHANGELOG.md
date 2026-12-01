@@ -4,6 +4,29 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The rating prompt now really deletes the list of file paths and lines that
+  versions up to 2026.4.0 kept in the IDE's local settings. 2026.4.1 and
+  2026.4.2 said they deleted it, but the call they used doesn't remove a
+  list, so it stayed on disk. It never left your machine.
+- Findings reported at the same moment from several editors are each counted
+  once, and the rating prompt still shows only once.
+- After 500 counted findings the counter stops tracking instead of relying
+  on a reset, so the rating prompt can't come back.
+- Ctrl+Click on a `$ref` written inside a split-out fragment file navigates
+  when a spec points at that fragment, directly or through other fragments.
+  It used to work only in files with an `openapi:` or `swagger:` header.
+- A `+` in a `$ref` pointer stays a plus sign instead of becoming a space.
+- A percent-encoded file name in a `$ref` (`shared%20models.yaml`) is found.
+- A malformed `%` sequence in a `$ref` is shown as unresolved instead of
+  being read as plain text.
+- A JSON file is recognized as a spec only when `openapi` or `swagger` is a
+  member of its root object. A JSON file that merely contains such a member
+  deeper inside (a tool configuration, for example) is no longer treated as
+  a spec. A YAML spec whose header key is quoted (`"openapi": 3.1.0`) is now
+  recognized.
+
 ## [2026.4.2]
 
 ### Added
@@ -62,7 +85,7 @@
   offending value. Covers schema examples and defaults at any depth
   (plus OAS 3.1 `examples` arrays), parameter and header examples, and
   JSON request/response body examples, in OAS 3.0, OAS 3.1 and Swagger
-  2.0 -- the same kind of check as Spectral's
+  2.0. It's the same kind of check as Spectral's
   `oas3-valid-schema-example`/`oas3-valid-media-example` and Redocly's
   `no-invalid-schema-examples`/`no-invalid-media-type-examples`, with no
   CLI or account.
@@ -80,7 +103,7 @@
 ### Added
 
 - Reusable components that nothing in the project references are now
-  shown grayed out as "potentially unused" -- schemas, responses,
+  shown grayed out as "potentially unused": schemas, responses,
   parameters, examples, request bodies, headers, links and callbacks
   under `components`, or Swagger 2.0 `definitions`. Same check as
   Spectral's `oas3-unused-component`/`oas2-unused-definition` and
@@ -105,7 +128,7 @@
 - An unresolved `$ref` written with the *other* OAS version's
   schema-location convention (Swagger 2.0's `#/definitions/...` used
   inside an OpenAPI 3.x document, or vice versa) now gets a specific
-  explanation instead of a generic "cannot resolve reference" -- the
+  explanation instead of a generic "cannot resolve reference". It's the
   single most common real mistake left behind by a spec migration.
 
 ## [2026.1.3]
@@ -115,7 +138,7 @@
 - Review/star CTA: after 10 distinct real unresolved `$ref` findings, a
   one-time notification asks whether to rate the plugin on Marketplace,
   with a permanent "Don't ask again" option. The "license required"
-  message never counts towards this -- only a genuinely broken
+  message never counts towards this; only a genuinely broken
   reference does. Standard mechanism used catalog-wide since
   2026-08-24, rolled out to this plugin now.
 
@@ -125,7 +148,7 @@
 
 - Ctrl+Click/Ctrl+B on a `$ref` value showed "No usages found" instead
   of navigating, in every real IDE session (even with a trial license
-  active) -- confirmed via live logging that the bundled-handler
+  active). Live logging confirmed that the bundled-handler
   suppressor and this plugin's own reference resolution both worked
   correctly in isolation, but the platform never fell back to the
   generic reference after suppressing the bundled handler. Fixed by
@@ -139,7 +162,7 @@
 ### Fixed
 
 - Removed an internal Marketplace product code that had been
-  mistakenly documented in this changelog -- no user-facing change.
+  mistakenly documented in this changelog. No user-facing change.
 
 ## [2026.1.0]
 
@@ -147,7 +170,7 @@
 
 - **Version scheme**: this plugin now versions as `YYYY.MINOR.PATCH`
   (JetBrains's own convention for Paid/Freemium plugins) instead of
-  semver (`0.1.x`) -- required by the same hard Marketplace validation
+  semver (`0.1.x`), as required by the same hard Marketplace validation
   rule already hit once with `ansible-companion`: `<product-descriptor>`'s
   `release-version` must share its leading digits with the plugin's own
   version.
@@ -156,7 +179,7 @@
 
 - `<product-descriptor>` in `plugin.xml`, with the real product code
   JetBrains Marketplace assigned on enrolling this plugin in the Paid
-  pricing model. No `optional="true"` -- unlike every Freemium plugin
+  pricing model. No `optional="true"`: unlike every Freemium plugin
   in this catalog, this is 100% Paid, no free tier, so the base plugin
   itself requires a license.
 
@@ -165,7 +188,7 @@
 ### Added
 
 - Go-to-definition (Ctrl+Click) for `$ref` values in OpenAPI/Swagger
-  specs, resolved entirely against local files -- no HTTP client
+  specs, resolved entirely against local files, with no HTTP client
   anywhere in this plugin. Works for both JSON and YAML specs, same-file
   and cross-file references.
 - Broken `$ref` values (pointing at a document/pointer that doesn't
@@ -177,10 +200,10 @@
 ### Known gaps (v1 scope cuts, tracked for a future release)
 
 - Cross-format resolution (JSON `$ref` into a YAML file, or vice versa)
-  isn't supported yet -- same-format only.
+  isn't supported yet: same-format only.
 - No OAS-version-aware `$ref` convention validation yet.
 - No full JSON Schema instance validation (OAS 3.1 type unions
-  included) -- a meaningfully larger scope than reference resolution.
+  included), a meaningfully larger scope than reference resolution.
 
 [Unreleased]: https://github.com/GapHunterLabs/openapi-companion/compare/2026.4.2...HEAD
 [2026.4.2]: https://github.com/GapHunterLabs/openapi-companion/compare/2026.4.1...2026.4.2

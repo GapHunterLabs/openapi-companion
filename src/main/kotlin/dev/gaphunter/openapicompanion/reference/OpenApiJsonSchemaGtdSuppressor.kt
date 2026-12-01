@@ -2,7 +2,6 @@ package dev.gaphunter.openapicompanion.reference
 
 import com.intellij.psi.PsiElement
 import com.jetbrains.jsonSchema.extension.JsonSchemaGotoDeclarationSuppressor
-import dev.gaphunter.openapicompanion.detection.OpenApiDetector
 import dev.gaphunter.openapicompanion.licensing.CheckLicense
 
 /**
@@ -30,6 +29,6 @@ class OpenApiJsonSchemaGtdSuppressor(
     override fun shouldSuppressGtd(element: PsiElement): Boolean {
         if (!isLicensed()) return false
         val file = element.containingFile ?: return false
-        return OpenApiDetector.detect(file.text) != null
+        return SpecMembership.isPartOfSpec(file)
     }
 }

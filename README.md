@@ -15,7 +15,7 @@ Each feature on its own:
 [$ref navigation and broken $refs](docs/media/03-refs.gif)
 
 **100% Paid, no free tier.** Unlike every other plugin in this catalog,
-this one has no permanently-free base -- every feature requires a
+this one has no permanently-free base: every feature requires a
 license once the free trial ends.
 
 ## Why it exists
@@ -32,15 +32,15 @@ or YAML specs, resolved entirely against local files, and warns on any
 
 - **No HTTP client anywhere in this plugin.** `$ref` resolution walks
   local files only (`VfsUtilCore.findRelativeFile`, the same confirmed
-  pattern `json-schema-companion` already uses) -- an `http(s)://` ref
+  pattern `json-schema-companion` already uses). An `http(s)://` ref
   simply shows as unresolved, never a network fetch.
 - **Two independent PSI backends, not one lenient parser.** OpenAPI
   specs are written in JSON and YAML close to interchangeably in
-  practice, so this plugin resolves `$ref` natively against both --
-  `com.intellij.json.psi` and `org.jetbrains.yaml.psi` -- rather than
+  practice, so this plugin resolves `$ref` natively against both
+  (`com.intellij.json.psi` and `org.jetbrains.yaml.psi`) rather than
   favoring one format and leaving the other half-supported.
 - **Detected by real content, never by file extension** (`openapi:
-  "3.x"` / `swagger: "2.0"` at the top level) -- a `.json`/`.yaml` file
+  "3.x"` / `swagger: "2.0"` at the top level). A `.json`/`.yaml` file
   alone means nothing, same principle already established elsewhere in
   this catalog.
 - Every rule here is a normal `Annotator`/`PsiReferenceContributor`,
@@ -50,9 +50,16 @@ or YAML specs, resolved entirely against local files, and warns on any
 ## Usage
 
 Open a JSON or YAML file with a top-level `openapi: "3.x"` or `swagger:
-"2.0"` field. Ctrl+Click (or Ctrl+B) any `$ref` value -- same-file
+"2.0"` field. Ctrl+Click (or Ctrl+B) any `$ref` value: same-file
 pointers and cross-file references both navigate to the real
 definition. A `$ref` that doesn't resolve is flagged with a warning.
+
+The same works inside split-out fragment files (no top-level `openapi:`
+key) once a spec points at them, directly or through other fragments up
+to 8 files away. A YAML or JSON file that no spec uses, such as a
+standalone JSON Schema, is left to the IDE. Percent-encoded characters
+in a `$ref` are decoded (`%20` is a space, `+` stays a plus sign), and
+a malformed `%` sequence is reported as unresolved.
 
 ### Potentially unused components
 
@@ -61,7 +68,7 @@ is shown grayed out, like any unused declaration in the IDE: a schema,
 response, parameter, example, request body, header, link or callback
 under `components`, or a Swagger 2.0 `definitions` entry. It's the same
 check as Spectral's `oas3-unused-component` / `oas2-unused-definition`
-and Redocly's `no-unused-components` -- but with no Spectral CLI to
+and Redocly's `no-unused-components`, but with no Spectral CLI to
 install and no account.
 
 References are looked up in every YAML and JSON file in the project,
@@ -69,11 +76,11 @@ not only in files recognized as specs: split-out fragment files (no
 top-level `openapi:` key) and files in the other format both count.
 Never reported, by design:
 
-- `securitySchemes` -- they're used by name in `security`, never
+- `securitySchemes`: they're used by name in `security`, never
   through `$ref`.
 - A schema named in a `discriminator` mapping, or an implicit
   discriminator subtype (a schema whose `allOf` points at a schema that
-  declares a `discriminator`) -- the false-positive trap other tools
+  declares a `discriminator`), the false-positive trap other tools
   have fallen into.
 
 Known limitations, all in the direction of fewer warnings rather than
@@ -123,8 +130,8 @@ reported. Deliberately skipped:
   and `$ref`s that don't resolve to a local file (remote refs are never
   fetched);
 - unquoted YAML values that YAML 1.1 and YAML 1.2 parsers read
-  differently -- `2024-01-01` (a timestamp in 1.1), `yes` (a boolean in
-  1.1), `010` (octal in 1.1), `12:30` -- since different tools in the same
+  differently (`2024-01-01`, a timestamp in 1.1; `yes`, a boolean in
+  1.1; `010`, octal in 1.1; `12:30`), since different tools in the same
   pipeline would disagree on their type;
 - a missing required property that is `readOnly` or `writeOnly`, which an
   example can legitimately leave out depending on its direction;
@@ -140,7 +147,7 @@ reported. Deliberately skipped:
 ## v1 scope cuts (documented, not silent)
 
 - Cross-format resolution (a JSON file's `$ref` pointing into a YAML
-  file, or vice versa) isn't supported yet -- same-format only. Most
+  file, or vice versa) isn't supported yet: same-format only. Most
   real-world multi-file specs stay consistent within one format, but
   this is a real gap, not a forgotten one.
 - No broad OAS-version-aware validation yet, but the single most common
@@ -148,7 +155,7 @@ reported. Deliberately skipped:
   *other* version's schema-location convention (Swagger 2.0's
   `#/definitions/...` used inside an OpenAPI 3.x document, or vice
   versa) gets a specific explanation instead of a generic "cannot
-  resolve" — most real spec migrations leave a few of these behind.
+  resolve". Most real spec migrations leave a few of these behind.
 - Not a full JSON Schema validator: `example`/`default` values are checked
   against the keywords listed above (OAS 3.1 type unions included), and
   anything else is skipped rather than guessed.

@@ -58,25 +58,38 @@ object ReviewPrompt {
      * any thread.
      */
     fun recordHit(project: Project?, dedupeKey: String) {
+        val reachedMilestone = synchronized(lock) { countHit(dedupeKey) }
+        if (reachedMilestone) showPrompt(project)
+    }
+
+    /** Annotators call [recordHit] from several threads at once; the read-add-write below must not interleave. */
+    private val lock = Any()
+
+    /** Returns true only for the one call that brings the count to [HITS_BEFORE_PROMPT]. */
+    private fun countHit(dedupeKey: String): Boolean {
         val properties = PropertiesComponent.getInstance()
-        properties.unsetValue(KEY_LEGACY_SEEN_FINDINGS) // also for users who already answered
-        if (properties.getBoolean(KEY_ANSWERED)) return
+        removeLegacyList(properties) // also for users who already answered
+        if (properties.getBoolean(KEY_ANSWERED)) return false
 
-        val seen = properties.getList(KEY_SEEN_FINDINGS)?.toMutableSet() ?: mutableSetOf()
-        if (!seen.add(fingerprint(dedupeKey))) return // already counted this exact finding
+        val stored = properties.getList(KEY_SEEN_FINDINGS).orEmpty()
+        // Past the cap the milestone is long gone: stop tracking instead of clearing the list, which would
+        // start the count again and show the prompt a second time.
+        if (stored.size >= MAX_TRACKED_KEYS) return false
 
-        if (seen.size > MAX_TRACKED_KEYS) {
-            // Drop to just the count once the tracked set gets large --
-            // avoids unbounded growth in a huge project; the milestone
-            // has long since passed by MAX_TRACKED_KEYS anyway.
-            properties.unsetValue(KEY_SEEN_FINDINGS)
-        } else {
-            properties.setList(KEY_SEEN_FINDINGS, seen)
-        }
+        val seen = stored.toMutableSet()
+        if (!seen.add(fingerprint(dedupeKey))) return false // already counted this exact finding
+        properties.setList(KEY_SEEN_FINDINGS, seen)
+        return seen.size == HITS_BEFORE_PROMPT
+    }
 
-        if (seen.size == HITS_BEFORE_PROMPT) {
-            showPrompt(project)
-        }
+    /**
+     * Up to 2026.4.0 the raw keys (file path, line, ref) were stored with setList under the legacy name.
+     * `unsetValue` doesn't remove a list, so it's cleared with `setList(key, null)`; `unsetValue` stays for a
+     * plain value under the same name.
+     */
+    private fun removeLegacyList(properties: PropertiesComponent) {
+        if (properties.getList(KEY_LEGACY_SEEN_FINDINGS) != null) properties.setList(KEY_LEGACY_SEEN_FINDINGS, null)
+        if (properties.getValue(KEY_LEGACY_SEEN_FINDINGS) != null) properties.unsetValue(KEY_LEGACY_SEEN_FINDINGS)
     }
 
     /**

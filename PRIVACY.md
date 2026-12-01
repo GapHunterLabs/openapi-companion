@@ -1,6 +1,6 @@
-# Privacy Policy — OpenAPI Companion
+# Privacy Policy: OpenAPI Companion
 
-**Effective date:** 2026-11-01
+**Effective date:** 2026-12-01
 
 OpenAPI Companion is a Gap Hunter Labs plugin for IntelliJ Platform IDEs.
 This policy is short because the plugin's design makes it short: there
@@ -9,7 +9,7 @@ is nothing to disclose beyond what's below.
 ## What this plugin collects
 
 **Nothing.** OpenAPI Companion does not collect, transmit, or sell
-any data — no source code, no file contents, no usage analytics, no
+any data: no source code, no file contents, no usage analytics, no
 telemetry, no personally identifiable information. The one way data about
 this plugin can leave your machine is an error report about the plugin itself
 that you send through the IDE: see **Error reports** below.
@@ -21,7 +21,9 @@ in the IDE's own settings on your computer: whether you have answered the
 prompt, and a list of up to 500 findings it has already counted. Each entry
 in that list is a one-way fingerprint that cannot be turned back into a file
 path. Versions before 2026.4.1 kept the file path and line of each finding
-instead; 2026.4.1 deletes that older list the first time it counts a finding.
+instead. 2026.4.1 and 2026.4.2 said they deleted that older list, but they
+left it in place. Since 2026.4.3 the plugin deletes it the first time it
+counts a finding, whether or not you have answered the prompt.
 None of this is ever sent anywhere.
 
 ## Error reports (only if you send them)
@@ -38,7 +40,7 @@ read it:
   dumps and, when the IDE adds them, a performance snapshot and metrics; plus
   anything you write in the dialog.
 - It is handled under JetBrains' privacy policy and the JetBrains Marketplace
-  terms. Gap Hunter Labs uses these reports only to fix the plugin.
+  terms. I use these reports only to fix the plugin.
 
 ## Network access
 
@@ -46,12 +48,12 @@ read it:
 (see above). OpenAPI Companion makes zero network calls during normal
 operation. Every `$ref` resolution it performs runs entirely in-process,
 inside your IDE, against local files already on disk. Nothing you write,
-open, or edit is ever sent anywhere — an `http(s)://` `$ref` is shown as
+open, or edit is ever sent anywhere. An `http(s)://` `$ref` is shown as
 unresolved rather than fetched over the network.
 
 The one narrow exception: this plugin is 100% Paid (no free tier), so
 the IDE's built-in `LicensingFacade` validates a purchased license
-locally against JetBrains' own licensing infrastructure — the same
+locally against JetBrains' own licensing infrastructure, the same
 mechanism every commercial JetBrains-ecosystem plugin uses, entirely
 separate from and unrelated to the plugin's actual `$ref`-resolution
 logic, which still never leaves your machine.
