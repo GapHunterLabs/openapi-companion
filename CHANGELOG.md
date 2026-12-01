@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The rating prompt now really deletes the list of file paths and lines that
+  versions up to 2026.4.0 kept in the IDE's local settings. 2026.4.1 and
+  2026.4.2 said they deleted it, but the call they used doesn't remove a
+  list, so it stayed on disk. It never left your machine.
+- Findings reported at the same moment from several editors are each counted
+  once, and the rating prompt still shows only once.
+- After 500 counted findings the counter stops tracking instead of relying
+  on a reset, so the rating prompt can't come back.
+
 ## [2026.4.2]
 
 ### Added

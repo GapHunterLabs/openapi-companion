@@ -1,6 +1,6 @@
 # Privacy Policy — OpenAPI Companion
 
-**Effective date:** 2026-11-01
+**Effective date:** 2026-12-01
 
 OpenAPI Companion is a Gap Hunter Labs plugin for IntelliJ Platform IDEs.
 This policy is short because the plugin's design makes it short: there
@@ -21,7 +21,9 @@ in the IDE's own settings on your computer: whether you have answered the
 prompt, and a list of up to 500 findings it has already counted. Each entry
 in that list is a one-way fingerprint that cannot be turned back into a file
 path. Versions before 2026.4.1 kept the file path and line of each finding
-instead; 2026.4.1 deletes that older list the first time it counts a finding.
+instead. 2026.4.1 and 2026.4.2 said they deleted that older list, but they
+left it in place. Since 2026.4.3 the plugin deletes it the first time it
+counts a finding, whether or not you have answered the prompt.
 None of this is ever sent anywhere.
 
 ## Error reports (only if you send them)
