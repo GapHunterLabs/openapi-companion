@@ -48,8 +48,9 @@ read it:
 (see above). OpenAPI Companion makes zero network calls during normal
 operation. Every `$ref` resolution it performs runs entirely in-process,
 inside your IDE, against local files already on disk. Nothing you write,
-open, or edit is ever sent anywhere. An `http(s)://` `$ref` is shown as
-unresolved rather than fetched over the network.
+open, or edit is ever sent anywhere. An `http(s)://` `$ref` is never
+fetched over the network: it is left without navigation and without a
+warning.
 
 The one narrow exception: this plugin is 100% Paid (no free tier), so
 the IDE's built-in `LicensingFacade` validates a purchased license

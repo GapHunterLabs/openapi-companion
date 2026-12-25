@@ -131,6 +131,18 @@ class OpenApiRefAnnotatorTest : BasePlatformTestCase() {
         assertEquals(emptyList<String>(), hits)
     }
 
+    fun `test without a license the notice is asked for, and with one it isn't`() {
+        var notices = 0
+        val text = "openapi: 3.0.3\ncomponents:\n  schemas:\n    P: {}\n    R:\n      ${d}ref: 'missing.yaml#/Pet'\n    S:\n      ${d}ref: 'https://example.com/s.yaml'\n"
+        myFixture.configureByText("api.yaml", text)
+        val elements = PsiTreeUtil.collectElements(myFixture.file) { true }
+        CodeInsightTestUtil.testAnnotator(OpenApiRefAnnotator(isLicensed = { false }, recordHit = { _, _ -> }, licenseNotice = { notices++ }), *elements)
+        assertEquals("once per local ref; the remote one isn't asked", 1, notices)
+        notices = 0
+        CodeInsightTestUtil.testAnnotator(OpenApiRefAnnotator(isLicensed = { true }, recordHit = { _, _ -> }, licenseNotice = { notices++ }), *elements)
+        assertEquals(0, notices)
+    }
+
     // ---------- what counts, and how often the license is asked ----------
 
     fun `test each broken ref counts once per pass, keyed by line and ref`() {
