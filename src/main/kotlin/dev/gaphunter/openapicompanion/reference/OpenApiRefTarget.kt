@@ -1,10 +1,8 @@
 package dev.gaphunter.openapicompanion.reference
 
 import com.intellij.json.psi.JsonFile
-import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
-import com.intellij.psi.PsiManager
 import dev.gaphunter.openapicompanion.example.SpecPointer
 import dev.gaphunter.openapicompanion.pointer.JsonPointer
 import dev.gaphunter.openapicompanion.pointer.YamlPointer
@@ -15,8 +13,8 @@ import org.jetbrains.yaml.psi.YAMLFile
  * RFC 6901 pointer inside it. The target file may be JSON or YAML, whichever format the ref itself is written in, so a
  * YAML spec can point into a JSON file and the other way round.
  *
- * Local files only: there is no HTTP client anywhere in this plugin. A remote ref ([isRemote]) never resolves and is
- * never fetched.
+ * Files of the project only, found by [LocalRefFile]: there is no HTTP client anywhere in this plugin. A remote ref
+ * ([isRemote]) never resolves and is never fetched.
  */
 object OpenApiRefTarget {
 
@@ -32,11 +30,8 @@ object OpenApiRefTarget {
         val filePart = if (hashIndex >= 0) refText.substring(0, hashIndex) else refText
         val pointerPart = if (hashIndex >= 0) refText.substring(hashIndex + 1) else ""
 
-        val targetFile: PsiFile = if (filePart.isBlank()) {
-            from.containingFile ?: return null
-        } else {
-            localFile(from, SpecPointer.percentDecode(filePart) ?: return null) ?: return null
-        }
+        val sourceFile = from.containingFile ?: return null
+        val targetFile: PsiFile = if (filePart.isBlank()) sourceFile else LocalRefFile.find(sourceFile, filePart) ?: return null
 
         // `%XX` decoded, `+` kept: a URI fragment isn't form data. A malformed `%` leaves the ref unresolved.
         val pointer = SpecPointer.percentDecode(pointerPart) ?: return null
@@ -51,12 +46,5 @@ object OpenApiRefTarget {
             }
             else -> null
         }
-    }
-
-    private fun localFile(from: PsiElement, relativePath: String): PsiFile? {
-        val currentVirtualFile = from.containingFile?.originalFile?.virtualFile ?: return null
-        val baseDir = currentVirtualFile.parent ?: return null
-        val targetVirtualFile = VfsUtilCore.findRelativeFile(relativePath, baseDir) ?: return null
-        return PsiManager.getInstance(from.project).findFile(targetVirtualFile)
     }
 }

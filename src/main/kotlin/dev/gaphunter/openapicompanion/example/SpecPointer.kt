@@ -1,6 +1,9 @@
 package dev.gaphunter.openapicompanion.example
 
 import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
+import java.nio.charset.CodingErrorAction
 
 /**
  * `$ref` handling on the format-neutral [SpecNode] tree: split a ref into
@@ -37,8 +40,11 @@ object SpecPointer {
     }
 
     /** `%XX` sequences decoded as UTF-8, `+` left alone (it isn't a space in
-     * a URI fragment). Null when a `%` isn't followed by two hex digits.
-     * Shared with the go-to-definition resolvers so both read a ref alike. */
+     * a URI fragment). Null when a `%` isn't followed by two hex digits, or
+     * when the bytes aren't valid UTF-8 (`%FF`, a cut sequence, an overlong
+     * form, an encoded surrogate), so a broken escape never resolves to a
+     * name with a replacement character in it. Shared with the
+     * go-to-definition resolvers so both read a ref alike. */
     fun percentDecode(text: String): String? {
         if ('%' !in text) return text
         val bytes = ByteArrayOutputStream()
@@ -59,6 +65,14 @@ object SpecPointer {
                 i = end
             }
         }
-        return bytes.toString(Charsets.UTF_8)
+        return try {
+            Charsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(bytes.toByteArray()))
+                .toString()
+        } catch (e: CharacterCodingException) {
+            null
+        }
     }
 }
