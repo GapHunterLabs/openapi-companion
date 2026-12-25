@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **A number with a huge exponent in an example could run the IDE out of
+  memory.** A literal such as `1e2147483647` is short to write but has two
+  billion digits, and the example check wrote it out in full to report it.
+  A number literal longer than 100 characters, or with an exponent beyond
+  1000 either way, is no longer taken as a number, and the check says
+  nothing about it. A number far from 1 is quoted in a message in
+  scientific notation (`1E+31`).
+
 ## [2026.4.3]
 
 ### Changed
