@@ -9,8 +9,10 @@ import com.intellij.psi.PsiElement
 import dev.gaphunter.openapicompanion.detection.OpenApiDetector
 import dev.gaphunter.openapicompanion.detection.RefConventionMismatch
 import dev.gaphunter.openapicompanion.licensing.CheckLicense
+import dev.gaphunter.openapicompanion.licensing.LicenseNotice
 import dev.gaphunter.openapicompanion.reference.JsonOpenApiRefReference
 import dev.gaphunter.openapicompanion.reference.JsonOpenApiRefUtil
+import dev.gaphunter.openapicompanion.reference.OpenApiRefTarget
 import dev.gaphunter.openapicompanion.reference.YamlOpenApiRefReference
 import dev.gaphunter.openapicompanion.reference.YamlOpenApiRefUtil
 import dev.gaphunter.openapicompanion.review.ReviewPrompt
@@ -24,19 +26,23 @@ import org.jetbrains.yaml.psi.YAMLScalar
  * languages in one class (registered twice in plugin.xml, once per
  * language) rather than duplicating this dispatch logic.
  *
- * Unlicensed: shows a distinct "license required" message instead of a
- * generic "cannot resolve" one -- both reference classes' `resolve()`
- * already return null unconditionally when unlicensed (100% Paid, no
- * free tier), so without this special case every single `$ref` would
- * misleadingly look broken instead of explaining why.
+ * Unlicensed: no `$ref` is annotated. Both reference classes' `resolve()`
+ * return null when unlicensed (100% Paid, no free tier), so without this
+ * case every `$ref` would look broken. Instead [licenseNotice] says once
+ * per IDE session that a license is needed ([LicenseNotice]).
  *
- * [isLicensed] and [recordHit] are injectable so tests can check the real
- * messages without a live license and without writing to the IDE's settings.
- * The license is asked once per element, before anything is resolved.
+ * A remote ref (`http(s)://`, `//host/...`) is left alone: nothing is ever
+ * fetched, so it is neither called broken nor counted.
+ *
+ * [isLicensed], [recordHit] and [licenseNotice] are injectable so tests can
+ * check the real messages without a live license and without writing to the
+ * IDE's settings. The license is asked once per local ref, before anything
+ * is resolved.
  */
 class OpenApiRefAnnotator(
     private val isLicensed: () -> Boolean = { CheckLicense.isLicensed() == true },
     private val recordHit: (Project, String) -> Unit = { project, key -> ReviewPrompt.recordHit(project, key) },
+    private val licenseNotice: (Project) -> Unit = { project -> LicenseNotice.request(project) },
 ) : Annotator {
     override fun annotate(element: PsiElement, holder: AnnotationHolder) {
         val refText: String
@@ -55,10 +61,9 @@ class OpenApiRefAnnotator(
             else -> return
         }
 
+        if (OpenApiRefTarget.isRemote(refText)) return
         if (!isLicensed()) {
-            holder.newAnnotation(HighlightSeverity.WEAK_WARNING, "OpenAPI Companion: license required to resolve \$ref values")
-                .range(element.textRange)
-                .create()
+            licenseNotice(element.project)
             return
         }
         // Already checked above; the reference must not ask again and get a different answer mid-pass.

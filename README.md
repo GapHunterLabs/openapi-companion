@@ -31,9 +31,10 @@ or YAML specs, resolved entirely against local files, and warns on any
 ## Why built this way
 
 - **No HTTP client anywhere in this plugin.** `$ref` resolution walks
-  local files only (`VfsUtilCore.findRelativeFile`, the same confirmed
-  pattern `json-schema-companion` already uses). An `http(s)://` ref
-  simply shows as unresolved, never a network fetch.
+  local files only, relative to the file that holds the ref, into JSON
+  or YAML files alike. A remote ref (`http://`, `https://`,
+  `//host/...`) is never fetched: it has no navigation and gets no
+  warning.
 - **Two independent PSI backends, not one lenient parser.** OpenAPI
   specs are written in JSON and YAML close to interchangeably in
   practice, so this plugin resolves `$ref` natively against both
@@ -146,10 +147,6 @@ reported. Deliberately skipped:
 
 ## v1 scope cuts (documented, not silent)
 
-- Cross-format resolution (a JSON file's `$ref` pointing into a YAML
-  file, or vice versa) isn't supported yet: same-format only. Most
-  real-world multi-file specs stay consistent within one format, but
-  this is a real gap, not a forgotten one.
 - No broad OAS-version-aware validation yet, but the single most common
   real mistake in that space is caught: a `$ref` written with the
   *other* version's schema-location convention (Swagger 2.0's
