@@ -69,8 +69,7 @@ class SchemaValidator<A>(
             else -> true
         }
 
-        private fun format(number: BigDecimal): String =
-            if (number.signum() == 0) "0" else number.stripTrailingZeros().toPlainString()
+        private fun format(number: BigDecimal): String = SpecNumbers.quote(number)
 
         private fun render(node: SpecNode<*>): String = when (node) {
             is SpecNode.Str -> "'${node.value}'"
@@ -79,7 +78,7 @@ class SchemaValidator<A>(
             is SpecNode.Null -> "null"
             is SpecNode.Arr -> "[...]"
             is SpecNode.Obj -> "{...}"
-            is SpecNode.Unknown -> node.rawText ?: "?"
+            is SpecNode.Unknown -> node.rawText?.let { SpecNumbers.quoteRaw(it) } ?: "?"
         }
 
         /** JSON equality by value (numbers mathematically: 1 == 1.0). Null

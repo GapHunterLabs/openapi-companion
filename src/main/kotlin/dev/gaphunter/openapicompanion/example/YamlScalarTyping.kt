@@ -39,7 +39,9 @@ object YamlScalarTyping {
         text in TRUES -> Kind.BoolValue(true)
         text in FALSES -> Kind.BoolValue(false)
         text in YAML11_ONLY_BOOLS -> Kind.Ambiguous
-        DECIMAL_INT.matches(text) || SIMPLE_FLOAT.matches(text) -> Kind.NumberValue(BigDecimal(text))
+        // A number too long to take as one (see SpecNumbers) is not guessed at either.
+        DECIMAL_INT.matches(text) || SIMPLE_FLOAT.matches(text) ->
+            SpecNumbers.parse(text)?.let { Kind.NumberValue(it) } ?: Kind.Ambiguous
         // Everything else that starts like a number (octal, hex, exponents,
         // underscores, timestamps, sexagesimal, .inf/.nan, versions like
         // 1.0.0) or is a merge/value key: at least one YAML version reads it
