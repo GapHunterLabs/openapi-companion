@@ -38,6 +38,45 @@ class OpenApiHugeNumberLiteralTest : BasePlatformTestCase() {
         }
     """.trimIndent()
 
+    private fun yamlSpec(example: String) = """
+        openapi: 3.0.3
+        info:
+          title: Numbers
+          version: 1.0.0
+        paths: {}
+        components:
+          schemas:
+            Control:
+              type: integer
+              format: int32
+              example: 3000000000
+            Probe:
+              type: integer
+              format: int32
+              example: $example
+    """.trimIndent()
+
+    private fun outOfInt32(number: String) =
+        "'example' doesn't match its schema: $number is outside the range of int32 (-2147483648 to 2147483647)"
+
+    fun testAYamlIntegerOfAHundredDigitsIsStillChecked() {
+        val nines = "9".repeat(100)
+        assertEquals(setOf(control, outOfInt32(nines)), findings("numbers.yaml", yamlSpec(nines)))
+    }
+
+    fun testAYamlIntegerLongerThanAHundredDigitsIsNotTakenAsANumber() {
+        assertEquals(setOf(control), findings("numbers.yaml", yamlSpec("9".repeat(101))))
+    }
+
+    fun testAJsonIntegerOfAHundredDigitsIsStillChecked() {
+        val nines = "9".repeat(100)
+        assertEquals(setOf(control, outOfInt32(nines)), findings("numbers.json", jsonSpec(nines)))
+    }
+
+    fun testAJsonIntegerLongerThanAHundredDigitsIsNotTakenAsANumber() {
+        assertEquals(setOf(control), findings("numbers.json", jsonSpec("9".repeat(101))))
+    }
+
     fun testAnExponentTooLargeToWriteOutIsNeverExpanded() {
         assertEquals(setOf(control), findings("numbers.json", jsonSpec("1e2147483647")))
     }
