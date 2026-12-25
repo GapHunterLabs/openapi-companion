@@ -64,9 +64,24 @@ class ComponentUsageMatcherTest {
             listOf("#/components/schemas/Order Item", "#/components/schemas/Order%20Item"),
             ComponentUsageMatcher.needles("#/components/schemas/Order Item"),
         )
+        val grosse = "Gr" + Char(0xF6) + Char(0xDF) + "e"
         assertEquals(
-            listOf("#/components/schemas/Größe", "#/components/schemas/Gr%C3%B6%C3%9Fe"),
-            ComponentUsageMatcher.needles("#/components/schemas/Größe"),
+            listOf("#/components/schemas/$grosse", "#/components/schemas/Gr%C3%B6%C3%9Fe", "#/components/schemas/Gr%c3%b6%c3%9fe"),
+            ComponentUsageMatcher.needles("#/components/schemas/$grosse"),
+        )
+    }
+
+    /** Hex digits in a percent escape may be written in either case (RFC 3986 section 2.1), so both are a use. */
+    @Test
+    fun addsTheLowerCaseEscapesWhenTheyDiffer() {
+        assertEquals(
+            listOf("#/components/schemas/{Id}", "#/components/schemas/%7BId%7D", "#/components/schemas/%7bId%7d"),
+            ComponentUsageMatcher.needles("#/components/schemas/{Id}"),
+        )
+        assertEquals(
+            "an escape with no letter has one spelling",
+            listOf("#/components/schemas/a b", "#/components/schemas/a%20b"),
+            ComponentUsageMatcher.needles("#/components/schemas/a b"),
         )
     }
 
