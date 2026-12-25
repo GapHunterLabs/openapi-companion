@@ -35,6 +35,11 @@ or YAML specs, resolved entirely against local files, and warns on any
   or YAML files alike. A remote ref (`http://`, `https://`,
   `//host/...`) is never fetched: it has no navigation and gets no
   warning.
+- **Refs stay inside the project.** A ref that climbs out of the project
+  with `../`, an absolute path or a `file://` URI doesn't resolve, so a
+  spec cloned from somewhere else can't open or quote a file outside
+  it. A spec opened on its own, outside any project, can use the files
+  below its own folder.
 - **Two independent PSI backends, not one lenient parser.** OpenAPI
   specs are written in JSON and YAML close to interchangeably in
   practice, so this plugin resolves `$ref` natively against both
@@ -60,7 +65,8 @@ key) once a spec points at them, directly or through other fragments up
 to 8 files away. A YAML or JSON file that no spec uses, such as a
 standalone JSON Schema, is left to the IDE. Percent-encoded characters
 in a `$ref` are decoded (`%20` is a space, `+` stays a plus sign), and
-a malformed `%` sequence is reported as unresolved.
+a malformed `%` sequence, or one whose bytes aren't UTF-8 (`%FF`), is
+reported as unresolved.
 
 ### Potentially unused components
 
@@ -118,8 +124,8 @@ and the numeric `exclusiveMinimum`/`exclusiveMaximum`),
 `minLength`/`maxLength`, and `format` for the formats whose validity is
 unambiguous: `date-time` (RFC 3339, offset required), `date`, `time`,
 `email`, `uuid`, `uri` (needs a scheme), `ipv4`, `ipv6`, `hostname`, `byte`
-(base64), and the `int32`/`int64` ranges. `$ref`s are followed through local files in
-either format, so a YAML spec whose schema lives in a JSON file is checked
+(base64), and the `int32`/`int64` ranges. `$ref`s are followed through the project's files in
+either format, by the same rule as Ctrl+Click, so a YAML spec whose schema lives in a JSON file is checked
 too. Same kind of check as Spectral's `oas3-valid-schema-example` /
 `oas3-valid-media-example` and Redocly's `no-invalid-schema-examples` /
 `no-invalid-media-type-examples`, with no CLI and no account.
@@ -128,8 +134,8 @@ It's fail-closed: anything it can't decide for certain is skipped, never
 reported. Deliberately skipped:
 
 - schemas using `allOf`, `oneOf`, `anyOf`, `not` or `if`/`then`/`else`,
-  and `$ref`s that don't resolve to a local file (remote refs are never
-  fetched);
+  and `$ref`s that don't resolve to a file in the project (remote refs
+  are never fetched);
 - unquoted YAML values that YAML 1.1 and YAML 1.2 parsers read
   differently (`2024-01-01`, a timestamp in 1.1; `yes`, a boolean in
   1.1; `010`, octal in 1.1; `12:30`), since different tools in the same

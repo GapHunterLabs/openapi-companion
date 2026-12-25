@@ -99,4 +99,17 @@ class OpenApiUnusedComponentInspectionTest : BasePlatformTestCase() {
 
         assertEquals((1 until schemaCount step 2).map { "Schema$it" }.toSet(), flagged)
     }
+
+    /** A ref may write the hex digits of a percent escape in either case; both spellings use the component. */
+    fun testAPercentEscapeInEitherCaseIsAUse() {
+        // Each case its own name: the search is project-wide, so one case's ref would count as a use in the other.
+        for ((i, case) in listOf("Upper" to "%7BUpper%7D", "Lower" to "%7bLower%7d").withIndex()) {
+            val (name, escaped) = case
+            val spec = "openapi: 3.0.3\npaths: {}\ncomponents:\n  schemas:\n    '{$name}':\n      type: string\n" +
+                "    Holder$name:\n      ${'$'}ref: '#/components/schemas/$escaped'\n    Unused$name:\n      type: string\n"
+            myFixture.configureFromExistingVirtualFile(myFixture.addFileToProject("escapes$i/openapi.yaml", spec).virtualFile)
+            if (i == 0) enable(licensed = true)
+            assertEquals(escaped, setOf("Holder$name", "Unused$name"), flaggedNames())
+        }
+    }
 }

@@ -11,19 +11,26 @@ object ComponentUsageMatcher {
     /** Characters that can legitimately end a complete pointer inside a spec file. */
     private val POINTER_TERMINATORS = setOf('\'', '"', '/', ',', ']', '}')
 
+    /** One `%XX` escape as [percentEncode] writes it, with upper-case hex digits. */
+    private val ESCAPE = Regex("%[0-9A-F]{2}")
+
     /** RFC 6901: `~` -> `~0` before `/` -> `~1` -- the exact inverse of the unescaping in `YamlPointer`/`JsonPointer`. */
     fun escapeSegment(name: String): String = name.replace("~", "~0").replace("/", "~1")
 
     fun pointerOf(section: String, name: String): String = "#/$section/${escapeSegment(name)}"
 
     /**
-     * The pointer as written, plus its percent-encoded form when that
-     * differs -- a pointer inside a URI fragment may be percent-encoded
-     * (RFC 6901 section 6), e.g. `Order%20Item` for a name with a space.
+     * The pointer as written, plus its percent-encoded forms when they
+     * differ -- a pointer inside a URI fragment may be percent-encoded
+     * (RFC 6901 section 6), e.g. `Order%20Item` for a name with a space --
+     * with the hex digits in upper case and in lower case, since RFC 3986
+     * allows both (`%7B` and `%7b`). A ref that mixes the two cases, or
+     * encodes only some of the characters, isn't found.
      */
     fun needles(pointer: String): List<String> {
-        val encoded = percentEncode(pointer)
-        return if (encoded == pointer) listOf(pointer) else listOf(pointer, encoded)
+        val upper = percentEncode(pointer)
+        val lower = ESCAPE.replace(upper) { it.value.lowercase() }
+        return listOf(pointer, upper, lower).distinct()
     }
 
     /**

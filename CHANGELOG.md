@@ -32,6 +32,19 @@
 - **A deeply nested example can't overflow the stack.** The example check
   reads a spec down to 64 levels below the root, and leaves anything
   deeper unchecked instead of failing.
+- **A `$ref` can't reach a file outside the project.** Ctrl+Click and the
+  example check used to open any file a ref named: `../` out of the
+  project, an absolute path or a `file://` URI. Now only a relative path
+  to a file of the project resolves, in any spelling (`%2E%2E/` too), so
+  a spec cloned from somewhere else can't show values from a file
+  outside it. A spec opened on its own can use the files below its own
+  folder.
+- **A percent escape that isn't UTF-8 leaves the ref unresolved.** `%FF`
+  used to become a replacement character. The example check now also
+  decodes a file name, so `my%20schema.yaml` is checked as it navigates.
+- **A `$ref` with lower-case escapes counts as a use.** `%7b` and `%7B`
+  are the same character, so a component referenced as
+  `#/components/schemas/%7bId%7d` is no longer called unused.
 
 ## [2026.4.3]
 

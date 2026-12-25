@@ -28,6 +28,34 @@ class SpecPointerTest {
     }
 
     @Test
+    fun refusesPercentBytesThatAreNotUtf8() {
+        val notUtf8 = mapOf(
+            "%FF" to "a byte UTF-8 never uses",
+            "%C3" to "a sequence cut short",
+            "%C3%28" to "a lead byte without its continuation",
+            "%C0%AF" to "an overlong form",
+            "%ED%A0%80" to "an encoded surrogate",
+            "%F4%90%80%80" to "past U+10FFFF",
+        )
+        for ((bytes, why) in notUtf8) {
+            assertNull(why, SpecPointer.percentDecode("a${bytes}b"))
+            assertNull("$why, in a ref", SpecPointer.splitRef("#/a$bytes"))
+        }
+        assertNull("a lone percent", SpecPointer.percentDecode("100%"))
+    }
+
+    @Test
+    fun decodesValidUtf8InEitherCase() {
+        assertEquals("{", SpecPointer.percentDecode("%7b"))
+        assertEquals("{", SpecPointer.percentDecode("%7B"))
+        assertEquals("a" + Char(0xF6), SpecPointer.percentDecode("a%c3%b6"))
+        assertEquals(String(Character.toChars(0x10FFFF)), SpecPointer.percentDecode("%F4%8F%BF%BF"))
+        // A replacement character written as such is text like any other.
+        assertEquals("A" + Char(0xFFFD), SpecPointer.percentDecode("%41" + Char(0xFFFD)))
+        assertEquals("", SpecPointer.percentDecode(""))
+    }
+
+    @Test
     fun resolvesToTheValueThroughObjectsAndArrays() {
         val root = node(mapOf("a" to mapOf("list" to listOf("x", mapOf("b" to 1)))))
         assertEquals("#/a/list/1/b", SpecPointer.resolve(root, "/a/list/1/b")?.anchor)
