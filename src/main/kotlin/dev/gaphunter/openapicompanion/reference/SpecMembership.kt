@@ -13,6 +13,7 @@ import com.intellij.psi.util.CachedValueProvider
 import com.intellij.psi.util.CachedValuesManager
 import com.intellij.psi.util.PsiModificationTracker
 import dev.gaphunter.openapicompanion.detection.OpenApiDetector
+import dev.gaphunter.openapicompanion.detection.SpecFiles
 
 /**
  * Decides whether a file's `$ref` values belong to an OpenAPI/Swagger document: the file is a spec itself (it has an
@@ -36,7 +37,7 @@ object SpecMembership {
 
     fun isPartOfSpec(file: PsiFile): Boolean {
         val original = file.originalFile
-        if (OpenApiDetector.detect(original.text) != null) return true
+        if (SpecFiles.versionOf(original) != null) return true
         val virtualFile = original.virtualFile ?: return false
         // The word index isn't available while indexing; answer "no" without caching it.
         if (DumbService.isDumb(original.project)) return false

@@ -8,7 +8,7 @@ import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
-import dev.gaphunter.openapicompanion.detection.OpenApiDetector
+import dev.gaphunter.openapicompanion.detection.SpecFiles
 import dev.gaphunter.openapicompanion.example.ExampleSiteFinder
 import dev.gaphunter.openapicompanion.example.ProjectSchemaRefResolver
 import dev.gaphunter.openapicompanion.example.PsiSpecNodes
@@ -32,7 +32,7 @@ abstract class OpenApiExampleSchemaInspectionBase(
 ) : LocalInspectionTool() {
 
     override fun checkFile(file: PsiFile, manager: InspectionManager, isOnTheFly: Boolean): Array<ProblemDescriptor>? {
-        val version = OpenApiDetector.detect(file.text) ?: return null
+        val version = SpecFiles.versionOf(file) ?: return null
         if (!isLicensed()) return null
         val root = PsiSpecNodes.of(file) ?: return null
         val checkCanceled = { ProgressManager.checkCanceled() }
