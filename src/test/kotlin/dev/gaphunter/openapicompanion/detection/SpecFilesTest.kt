@@ -5,6 +5,7 @@ import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.util.IdempotenceChecker
 import dev.gaphunter.openapicompanion.detection.OpenApiDetector.SpecVersion
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -12,6 +13,15 @@ import java.util.concurrent.atomic.AtomicInteger
 class SpecFilesTest : BasePlatformTestCase() {
 
     private val d = "$"
+
+    /**
+     * In tests the platform recomputes a cached value now and then, to check it comes out the same. Each of those runs
+     * would count as a scan here, so they're off for these tests.
+     */
+    override fun setUp() {
+        super.setUp()
+        IdempotenceChecker.disableRandomChecksUntil(testRootDisposable)
+    }
 
     /** How many times [block] makes the detector scan a text. */
     private fun scans(block: () -> Unit): Int {
