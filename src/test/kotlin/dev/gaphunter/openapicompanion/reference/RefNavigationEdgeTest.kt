@@ -7,8 +7,8 @@ import org.jetbrains.yaml.psi.YAMLKeyValue
 
 /**
  * Ctrl+Click on `$ref` values through the real GotoDeclarationHandler, the way the editor asks for it: pointer escapes,
- * percent-encoding, whole-file refs, refs written inside fragment files, refs that must not resolve, and the
- * documented same-format-only scope.
+ * percent-encoding, whole-file refs, refs written inside fragment files, refs that must not resolve, and refs from one
+ * format into the other.
  */
 class RefNavigationEdgeTest : BasePlatformTestCase() {
 
@@ -128,13 +128,28 @@ class RefNavigationEdgeTest : BasePlatformTestCase() {
         }
     }
 
-    /** Documented scope: a ref resolves only into a file of the same format, for now. */
-    fun `test cross-format refs are not resolved yet`() {
+    /** A ref resolves into a file of the other format too: a YAML spec can point into JSON, and the other way. */
+    fun `test a ref resolves into the other format`() {
         myFixture.addFileToProject("shared/address.json", "{\"Address\": {\"type\": \"object\"}}")
-        assertNull("yaml to json", target("api.yaml",
+        assertEquals("yaml to json", "address.json:Address", target("api.yaml",
             "openapi: 3.0.3\ncomponents:\n  schemas:\n    A:\n      ${d}ref: 'shared/address.json#/Addr<caret>ess'\n"))
         myFixture.addFileToProject("shared/money.yaml", "Money:\n  type: object\n")
-        assertNull("json to yaml", target("api.json",
+        assertEquals("json to yaml", "money.yaml:Money", target("api.json",
             "{\"openapi\": \"3.0.3\", \"components\": {\"schemas\": {\"M\": {\"${d}ref\": \"shared/money.yaml#/Mon<caret>ey\"}}}}"))
+        assertEquals("a whole json file", "address.json:<root>", target("whole.yaml",
+            "openapi: 3.0.3\ncomponents:\n  schemas:\n    A:\n      ${d}ref: 'shared/addr<caret>ess.json'\n"))
+        assertEquals("a whole yaml file", "money.yaml:<root>", target("whole.json",
+            "{\"openapi\": \"3.0.3\", \"components\": {\"schemas\": {\"M\": {\"${d}ref\": \"shared/mon<caret>ey.yaml\"}}}}"))
+    }
+
+    fun `test a ref into the other format still fails where it should`() {
+        myFixture.addFileToProject("shared/address.json", "{\"Address\": {\"type\": \"object\"}}")
+        assertNull("missing fragment", target("api.yaml",
+            "openapi: 3.0.3\ncomponents:\n  schemas:\n    A:\n      ${d}ref: 'shared/address.json#/No<caret>Such'\n"))
+        assertNull("missing file", target("api2.yaml",
+            "openapi: 3.0.3\ncomponents:\n  schemas:\n    A:\n      ${d}ref: 'shared/missing.json#/Addr<caret>ess'\n"))
+        myFixture.addFileToProject("shared/notes.txt", "Address: x\n")
+        assertNull("neither json nor yaml", target("api3.yaml",
+            "openapi: 3.0.3\ncomponents:\n  schemas:\n    A:\n      ${d}ref: 'shared/notes.txt#/Addr<caret>ess'\n"))
     }
 }
