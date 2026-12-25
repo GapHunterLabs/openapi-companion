@@ -45,7 +45,17 @@ class SchemaValidator<A>(
 
         fun describe(label: String, violation: Violation<*>): String {
             val at = if (violation.path.isEmpty()) "" else " at '${violation.path}'"
-            return "'$label' doesn't match its schema$at: ${violation.detail}"
+            return "'${clip(label)}' doesn't match its schema$at: ${violation.detail}"
+        }
+
+        /**
+         * A text as a message quotes it: whole up to [MAX_VALUE_SHOWN] characters, cut with "..." after that, so a huge
+         * string in a spec can't make a huge message. A cut never splits a surrogate pair.
+         */
+        private fun clip(text: String): String {
+            if (text.length <= MAX_VALUE_SHOWN) return text
+            val end = if (Character.isHighSurrogate(text[MAX_VALUE_SHOWN - 1])) MAX_VALUE_SHOWN - 1 else MAX_VALUE_SHOWN
+            return text.substring(0, end) + "..."
         }
 
         private fun typeName(value: SpecNode<*>): String = when (value) {
@@ -72,7 +82,7 @@ class SchemaValidator<A>(
         private fun format(number: BigDecimal): String = SpecNumbers.quote(number)
 
         private fun render(node: SpecNode<*>): String = when (node) {
-            is SpecNode.Str -> "'${node.value}'"
+            is SpecNode.Str -> "'${clip(node.value)}'"
             is SpecNode.Num -> format(node.value)
             is SpecNode.Bool -> node.value.toString()
             is SpecNode.Null -> "null"
@@ -104,7 +114,7 @@ class SchemaValidator<A>(
             else -> true
         }
 
-        private fun join(path: String, property: String) = if (path.isEmpty()) property else "$path.$property"
+        private fun join(path: String, property: String) = if (path.isEmpty()) clip(property) else "$path.${clip(property)}"
     }
 
     fun validate(value: SpecNode<A>, schema: SpecNode<A>): List<Violation<A>> {
@@ -170,7 +180,8 @@ class SchemaValidator<A>(
             val missing = required.map { (it as SpecNode.Str).value }
                 .filter { name -> name !in value.properties && !mayBeOmitted(properties?.get(name)) }
             if (missing.isNotEmpty()) {
-                val names = missing.joinToString(", ") { "'$it'" }
+                val names = missing.take(MAX_ENUM_VALUES_SHOWN).joinToString(", ") { "'${clip(it)}'" } +
+                    if (missing.size > MAX_ENUM_VALUES_SHOWN) ", ..." else ""
                 out += Violation(value, path, if (missing.size == 1) "missing required property $names" else "missing required properties $names")
             }
         }
@@ -227,8 +238,7 @@ class SchemaValidator<A>(
         }
         schema.str("format")?.let { formatName ->
             FormatChecker.stringProblem(formatName, value.value)?.let { problem ->
-                val shown = if (value.value.length > MAX_VALUE_SHOWN) value.value.take(MAX_VALUE_SHOWN) + "..." else value.value
-                out += Violation(value, path, "'$shown' is $problem")
+                out += Violation(value, path, "'${clip(value.value)}' is $problem")
             }
         }
     }

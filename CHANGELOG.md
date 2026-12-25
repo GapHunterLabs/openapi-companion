@@ -24,6 +24,14 @@
   `$ref` used to get its own "license required" mark. Now a single
   notification per IDE session says a license is needed, and it never
   shows while the IDE is still checking the license at startup.
+- **A huge string can't make a huge message.** Every value the example
+  check quotes (an enum or const value, a required property, a property
+  name in the path) is cut to 40 characters, as format values already
+  were, and a long list of missing required properties shows the first
+  five.
+- **A deeply nested example can't overflow the stack.** The example check
+  reads a spec down to 64 levels below the root, and leaves anything
+  deeper unchecked instead of failing.
 
 ## [2026.4.3]
 
