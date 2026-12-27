@@ -22,6 +22,20 @@ class RefConventionMismatchTest {
     }
 
     @Test
+    fun `each hint is one sentence that names where the schemas live`() {
+        assertEquals(
+            "uses the Swagger 2.0 '#/definitions/...' convention, but this is an OpenAPI 3.x document, " +
+                "where schemas live under '#/components/schemas/...'",
+            RefConventionMismatch.describe("#/definitions/Pet", OpenApiDetector.SpecVersion.OPENAPI_3),
+        )
+        assertEquals(
+            "uses the OpenAPI 3.x '#/components/schemas/...' convention, but this is a Swagger 2.0 document, " +
+                "where schemas live under '#/definitions/...'",
+            RefConventionMismatch.describe("#/components/schemas/Pet", OpenApiDetector.SpecVersion.SWAGGER_2),
+        )
+    }
+
+    @Test
     fun `the correct convention for the document's own version is not flagged`() {
         assertNull(RefConventionMismatch.describe("#/components/schemas/Pet", OpenApiDetector.SpecVersion.OPENAPI_3))
         assertNull(RefConventionMismatch.describe("#/definitions/Pet", OpenApiDetector.SpecVersion.SWAGGER_2))

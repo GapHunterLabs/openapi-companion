@@ -55,14 +55,22 @@ class OpenApiRefAnnotatorTest : BasePlatformTestCase() {
         register(licensed = true)
         myFixture.configureByText("api.yaml", "openapi: 3.0.3\ncomponents:\n  schemas:\n    Pet: {}\n    R:\n      ${d}ref: '#/definitions/Pet'\n")
         val message = broken().single().message
-        assertTrue(message, message.startsWith("Cannot resolve reference '#/definitions/Pet' -- it uses the Swagger 2.0"))
+        assertEquals(
+            "Cannot resolve reference '#/definitions/Pet': it uses the Swagger 2.0 '#/definitions/...' convention, " +
+                "but this is an OpenAPI 3.x document, where schemas live under '#/components/schemas/...'",
+            message,
+        )
     }
 
     fun `test a Swagger 2 document using the OpenAPI 3 path gets the convention hint`() {
         register(licensed = true)
         myFixture.configureByText("api.json", "{\"swagger\": \"2.0\", \"definitions\": {\"Pet\": {}, \"R\": {\"${d}ref\": \"#/components/schemas/Pet\"}}}")
         val message = broken().single().message
-        assertTrue(message, message.contains("uses the OpenAPI 3.x '#/components/schemas/...' convention"))
+        assertEquals(
+            "Cannot resolve reference '#/components/schemas/Pet': it uses the OpenAPI 3.x '#/components/schemas/...' " +
+                "convention, but this is a Swagger 2.0 document, where schemas live under '#/definitions/...'",
+            message,
+        )
     }
 
     /** A fragment has no version of its own, so there's no convention to compare: the plain message. */
