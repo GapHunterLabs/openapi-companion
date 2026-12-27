@@ -4,8 +4,8 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
 /**
  * [OpenApiJsonSchemaGtdSuppressor] only has one real branch of logic
- * worth testing without a live IDE sandbox (see `KNOWN_ISSUES.md`
- * Round 1 for why this exists at all): it must never suppress the
+ * worth testing without a live IDE sandbox (its own doc comment says
+ * why it exists): it must never suppress the
  * bundled handler for an unlicensed user, since this plugin's own
  * references never resolve without a license either -- suppressing
  * unconditionally would leave an unlicensed user with nothing at all

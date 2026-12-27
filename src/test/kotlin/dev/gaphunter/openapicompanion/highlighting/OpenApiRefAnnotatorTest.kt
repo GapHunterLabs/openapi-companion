@@ -105,6 +105,21 @@ class OpenApiRefAnnotatorTest : BasePlatformTestCase() {
         assertEquals(1, hits.size)
     }
 
+    /**
+     * Only a relative path resolves. The same existing file of the project, named by its absolute path, by its URL
+     * (`temp://` in the test file system, `file://` on disk) or by a drive path, gets the warning.
+     */
+    fun `test an absolute path into the project is reported and the relative path is not`() {
+        register(licensed = true)
+        val target = myFixture.addFileToProject("shared/pet.yaml", "Pet:\n  type: object\n").virtualFile
+        myFixture.configureByText("api.yaml", "openapi: 3.0.3\ncomponents:\n  schemas:\n    R:\n      ${d}ref: 'shared/pet.yaml#/Pet'\n")
+        assertEquals("relative", emptyList<Annotation>(), broken())
+        for (ref in listOf(target.path + "#/Pet", target.url + "#/Pet", "C:" + target.path + "#/Pet")) {
+            myFixture.configureByText("api.yaml", "openapi: 3.0.3\ncomponents:\n  schemas:\n    R:\n      ${d}ref: '$ref'\n")
+            assertEquals(ref, listOf("Cannot resolve reference '$ref'"), broken().map { it.message })
+        }
+    }
+
     // ---------- remote refs ----------
 
     /** Nothing is fetched over the network, so a remote ref is left alone: not called broken, and not counted. */

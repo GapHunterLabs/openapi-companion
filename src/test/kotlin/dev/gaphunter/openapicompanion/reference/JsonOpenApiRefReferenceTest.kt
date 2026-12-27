@@ -12,9 +12,8 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase
  * resolves locally (same-file and cross-file) in a JSON-formatted
  * OpenAPI spec, that a genuinely missing target resolves to null
  * instead of throwing, that an http(s) `$ref` never resolves (this
- * plugin has no HTTP client anywhere), and -- since this plugin is
- * 100% Paid, no free tier, unlike every Freemium plugin elsewhere in
- * this catalog -- that resolution is unconditionally gated on a
+ * plugin has no HTTP client anywhere), and, since the plugin has no
+ * free tier, that resolution is unconditionally gated on a
  * license, tested directly via the injected [isLicensed] lambda rather
  * than a live LicensingFacade (never initialized in a test sandbox).
  */
