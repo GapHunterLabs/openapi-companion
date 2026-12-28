@@ -13,6 +13,17 @@
   1000 either way, is no longer taken as a number, and the check says
   nothing about it. A number far from 1 is quoted in a message in
   scientific notation (`1E+31`).
+- **A `$ref` resolves into a file of the other format.** A YAML spec can
+  point into a JSON file and the other way round: Ctrl+Click opens the
+  target, and the ref is no longer called broken. A missing file or
+  fragment in the other format is still reported.
+- **A remote `$ref` is left alone.** Nothing is fetched over the network,
+  so an `http://`, `https://` or `//host/...` ref is no longer called
+  broken, and it doesn't count towards the rating prompt.
+- **Without a license, one notice instead of one per `$ref`.** Every
+  `$ref` used to get its own "license required" mark. Now a single
+  notification per IDE session says a license is needed, and it never
+  shows while the IDE is still checking the license at startup.
 
 ## [2026.4.3]
 

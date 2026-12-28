@@ -80,18 +80,67 @@ class OpenApiRefAnnotatorTest : BasePlatformTestCase() {
         assertEquals(emptyList<String>(), hits)
     }
 
+    fun `test a ref into an existing file of the other format gets no warning`() {
+        register(licensed = true)
+        myFixture.addFileToProject("shared/address.json", "{\"Address\": {\"type\": \"object\"}}")
+        myFixture.configureByText("api.yaml", "openapi: 3.0.3\ncomponents:\n  schemas:\n    A:\n      ${d}ref: 'shared/address.json#/Address'\n")
+        assertEquals(emptyList<Annotation>(), broken())
+        assertEquals(emptyList<String>(), hits)
+    }
+
+    fun `test a ref into the other format with a missing fragment is still reported`() {
+        register(licensed = true)
+        myFixture.addFileToProject("shared/money.yaml", "Money:\n  type: object\n")
+        myFixture.configureByText("api.json",
+            "{\"openapi\": \"3.0.3\", \"components\": {\"schemas\": {\"M\": {\"${d}ref\": \"shared/money.yaml#/Cash\"}}}}")
+        assertEquals(listOf("Cannot resolve reference 'shared/money.yaml#/Cash'"), broken().map { it.message })
+        assertEquals(1, hits.size)
+    }
+
+    // ---------- remote refs ----------
+
+    /** Nothing is fetched over the network, so a remote ref is left alone: not called broken, and not counted. */
+    fun `test a remote ref gets no annotation and counts nothing`() {
+        register(licensed = true)
+        for (ref in listOf("https://example.com/s.yaml#/A", "http://example.com/s.yaml", "HTTPS://EXAMPLE.COM/s.json#/A", "//example.com/s.yaml#/A")) {
+            hits.clear()
+            myFixture.configureByText("api.yaml", "openapi: 3.0.3\ncomponents:\n  schemas:\n    R:\n      ${d}ref: '$ref'\n")
+            assertEquals(ref, emptyList<String>(), annotate().map { it.message })
+            assertEquals(ref, emptyList<String>(), hits)
+        }
+    }
+
+    fun `test a local ref that only looks remote is still reported`() {
+        register(licensed = true)
+        for (ref in listOf("./missing.yaml", "http.yaml#/A", "file:///tmp/s.yaml#/A", "/https://x", "missing%zz.yaml")) {
+            hits.clear()
+            myFixture.configureByText("api.yaml", "openapi: 3.0.3\ncomponents:\n  schemas:\n    R:\n      ${d}ref: '$ref'\n")
+            assertEquals(ref, listOf("Cannot resolve reference '$ref'"), broken().map { it.message })
+            assertEquals(ref, 1, hits.size)
+        }
+    }
+
     // ---------- without a license ----------
 
-    fun `test without a license no ref is called broken and nothing counts`() {
+    /** Without a license no ref is annotated at all: neither called broken nor marked one by one. Nothing counts. */
+    fun `test without a license no ref is annotated and nothing counts`() {
         register(licensed = false)
-        myFixture.configureByText("api.yaml", "openapi: 3.0.3\ncomponents:\n  schemas:\n    R:\n      ${d}ref: 'missing.yaml#/Pet'\n")
-        val infos = annotate()
-        assertEquals(emptyList<Annotation>(), infos.filter { it.message.startsWith("Cannot resolve reference") })
-        val license = infos.filter { it.message == "OpenAPI Companion: license required to resolve \$ref values" }
-        assertEquals(1, license.size)
-        assertEquals("'missing.yaml#/Pet'", textOf(license.single()))
-        assertTrue(license.all { it.severity == HighlightSeverity.WEAK_WARNING })
+        myFixture.configureByText("api.yaml",
+            "openapi: 3.0.3\ncomponents:\n  schemas:\n    P: {}\n    R:\n      ${d}ref: 'missing.yaml#/Pet'\n    S:\n      ${d}ref: '#/components/schemas/P'\n")
+        assertEquals(emptyList<String>(), annotate().map { it.message })
         assertEquals(emptyList<String>(), hits)
+    }
+
+    fun `test without a license the notice is asked for, and with one it isn't`() {
+        var notices = 0
+        val text = "openapi: 3.0.3\ncomponents:\n  schemas:\n    P: {}\n    R:\n      ${d}ref: 'missing.yaml#/Pet'\n    S:\n      ${d}ref: 'https://example.com/s.yaml'\n"
+        myFixture.configureByText("api.yaml", text)
+        val elements = PsiTreeUtil.collectElements(myFixture.file) { true }
+        CodeInsightTestUtil.testAnnotator(OpenApiRefAnnotator(isLicensed = { false }, recordHit = { _, _ -> }, licenseNotice = { notices++ }), *elements)
+        assertEquals("once per local ref; the remote one isn't asked", 1, notices)
+        notices = 0
+        CodeInsightTestUtil.testAnnotator(OpenApiRefAnnotator(isLicensed = { true }, recordHit = { _, _ -> }, licenseNotice = { notices++ }), *elements)
+        assertEquals(0, notices)
     }
 
     // ---------- what counts, and how often the license is asked ----------

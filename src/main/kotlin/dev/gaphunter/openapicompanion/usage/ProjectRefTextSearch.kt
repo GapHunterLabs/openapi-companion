@@ -11,10 +11,9 @@ import com.intellij.psi.search.UsageSearchContext
 /**
  * Answers "is this pointer written anywhere in the project?". Deliberately
  * textual rather than going through this plugin's own `$ref` resolver: that
- * resolver only runs inside files `OpenApiDetector` recognizes and only
- * follows same-format references, while real multi-file specs point at
- * components from fragment files with no top-level `openapi:` key and from
- * files in the other format. The word index narrows the search to
+ * resolver only runs inside files `OpenApiDetector` recognizes, while real
+ * multi-file specs point at components from fragment files with no
+ * top-level `openapi:` key. The word index narrows the search to
  * candidate files first (`WordIndexCoverageTest` pins down that it covers
  * text inside YAML/JSON strings), so this never reads every file.
  *

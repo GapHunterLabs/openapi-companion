@@ -4,7 +4,10 @@ import com.intellij.json.psi.JsonProperty
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
+import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.fixtures.CodeInsightTestUtil
+import dev.gaphunter.openapicompanion.highlighting.OpenApiRefAnnotator
 import org.jetbrains.yaml.psi.YAMLKeyValue
 
 /**
@@ -111,20 +114,30 @@ class SpecMembershipTest : BasePlatformTestCase() {
 
     // ---------- warnings ----------
 
+    /** The annotator with a license, so a broken ref in a file it looks at shows up as a warning. */
+    private fun licensedWarnings(): List<String> {
+        val annotator = OpenApiRefAnnotator(isLicensed = { true }, recordHit = { _, _ -> }, licenseNotice = { })
+        val elements = PsiTreeUtil.collectElements(myFixture.file) { true }
+        return CodeInsightTestUtil.testAnnotator(annotator, *elements).map { it.message }
+    }
+
+    /** What the registered annotator shows in a test, where there is no license: nothing on any ref. */
+    private fun unlicensedHighlights(): List<String> = myFixture.doHighlighting().mapNotNull { it.description }
+        .filter { it.startsWith("OpenAPI Companion") || it.startsWith("Cannot resolve reference") }
+
     /** A standalone JSON Schema with a `$ref` that doesn't resolve gets nothing from this plugin. */
     fun `test a standalone schema with a broken ref gets no warning`() {
         myFixture.configureByText("person.schema.json", "{\"properties\": {\"a\": {\"${d}ref\": \"missing.json#/X\"}}}")
-        val ours = myFixture.doHighlighting().mapNotNull { it.description }
-            .filter { it.startsWith("OpenAPI Companion") || it.startsWith("Cannot resolve reference") }
-        assertEquals(emptyList<String>(), ours)
+        assertEquals("licensed", emptyList<String>(), licensedWarnings())
+        assertEquals("unlicensed", emptyList<String>(), unlicensedHighlights())
     }
 
-    /** The annotator covers fragments too (in tests there's no license, so it shows the license message). */
+    /** The annotator covers fragments a spec uses too. */
     fun `test a used fragment is checked by the annotator`() {
         spec("api.yaml", "order.yaml#/Order")
         myFixture.configureByText("order.yaml", "Order:\n  ${d}ref: 'missing.yaml#/X'\n")
-        val ours = myFixture.doHighlighting().mapNotNull { it.description }.filter { it.startsWith("OpenAPI Companion") }
-        assertEquals(1, ours.size)
+        assertEquals(listOf("Cannot resolve reference 'missing.yaml#/X'"), licensedWarnings())
+        assertEquals("unlicensed", emptyList<String>(), unlicensedHighlights())
     }
 
     // ---------- the answer follows edits ----------
