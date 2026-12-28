@@ -27,14 +27,21 @@ import org.jetbrains.yaml.psi.YAMLValue
  */
 object PsiSpecNodes {
 
+    /**
+     * How many levels below the root a value is still read. A value deeper than that is [SpecNode.Unknown], which the
+     * check never reports: the tree is built by recursion, and an unbounded depth could overflow the stack.
+     */
+    const val MAX_DEPTH = 64
+
     fun of(file: PsiFile): SpecNode<PsiElement>? = when (file) {
-        is YAMLFile -> file.documents.firstOrNull()?.topLevelValue?.let { yaml(it, null) }
-        is JsonFile -> file.topLevelValue?.let { json(it, null) }
+        is YAMLFile -> file.documents.firstOrNull()?.topLevelValue?.let { yaml(it, null, 0) }
+        is JsonFile -> file.topLevelValue?.let { json(it, null, 0) }
         else -> null
     }
 
-    private fun yaml(value: YAMLValue, key: PsiElement?): SpecNode<PsiElement> {
+    private fun yaml(value: YAMLValue, key: PsiElement?, depth: Int): SpecNode<PsiElement> {
         ProgressManager.checkCanceled()
+        if (depth >= MAX_DEPTH) return SpecNode.Unknown(null, value, key)
         // An explicit tag (!!str, !!int, a custom one) overrides the usual
         // typing in ways not worth second-guessing.
         if (value.tag != null) return SpecNode.Unknown(null, value, key)
@@ -49,13 +56,13 @@ object PsiSpecNodes {
                     val child = keyValue.value
                     properties.putIfAbsent(
                         keyValue.keyText,
-                        if (child == null) SpecNode.Null(keyValue, keyElement) else yaml(child, keyElement),
+                        if (child == null) SpecNode.Null(keyValue, keyElement) else yaml(child, keyElement, depth + 1),
                     )
                 }
                 SpecNode.Obj(properties, value, key)
             }
             is YAMLSequence -> SpecNode.Arr(
-                value.items.map { item -> item.value?.let { yaml(it, null) } ?: SpecNode.Null(item, null) },
+                value.items.map { item -> item.value?.let { yaml(it, null, depth + 1) } ?: SpecNode.Null(item, null) },
                 value,
                 key,
             )
@@ -72,8 +79,9 @@ object PsiSpecNodes {
         }
     }
 
-    private fun json(value: JsonValue, key: PsiElement?): SpecNode<PsiElement> {
+    private fun json(value: JsonValue, key: PsiElement?, depth: Int): SpecNode<PsiElement> {
         ProgressManager.checkCanceled()
+        if (depth >= MAX_DEPTH) return SpecNode.Unknown(null, value, key)
         return when (value) {
             is JsonObject -> {
                 val properties = LinkedHashMap<String, SpecNode<PsiElement>>()
@@ -81,12 +89,12 @@ object PsiSpecNodes {
                     val child = property.value
                     properties.putIfAbsent(
                         property.name,
-                        if (child == null) SpecNode.Unknown(null, property, property.nameElement) else json(child, property.nameElement),
+                        if (child == null) SpecNode.Unknown(null, property, property.nameElement) else json(child, property.nameElement, depth + 1),
                     )
                 }
                 SpecNode.Obj(properties, value, key)
             }
-            is JsonArray -> SpecNode.Arr(value.valueList.map { json(it, null) }, value, key)
+            is JsonArray -> SpecNode.Arr(value.valueList.map { json(it, null, depth + 1) }, value, key)
             is JsonStringLiteral -> SpecNode.Str(value.value, value, key)
             is JsonNumberLiteral -> SpecNumbers.parse(value.text)?.let { SpecNode.Num(it, value, key) }
                 ?: SpecNode.Unknown(value.text, value, key)
