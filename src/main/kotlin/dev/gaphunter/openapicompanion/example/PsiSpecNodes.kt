@@ -19,7 +19,6 @@ import org.jetbrains.yaml.psi.YAMLQuotedText
 import org.jetbrains.yaml.psi.YAMLScalar
 import org.jetbrains.yaml.psi.YAMLSequence
 import org.jetbrains.yaml.psi.YAMLValue
-import java.math.BigDecimal
 
 /**
  * The only place the example check reads spec PSI: turns a YAML or JSON
@@ -89,18 +88,12 @@ object PsiSpecNodes {
             }
             is JsonArray -> SpecNode.Arr(value.valueList.map { json(it, null) }, value, key)
             is JsonStringLiteral -> SpecNode.Str(value.value, value, key)
-            is JsonNumberLiteral -> value.text.toBigDecimalOrNull()?.let { SpecNode.Num(it, value, key) }
+            is JsonNumberLiteral -> SpecNumbers.parse(value.text)?.let { SpecNode.Num(it, value, key) }
                 ?: SpecNode.Unknown(value.text, value, key)
             is JsonBooleanLiteral -> SpecNode.Bool(value.value, value, key)
             is JsonNullLiteral -> SpecNode.Null(value, key)
             // Unquoted identifiers the lenient JSON parser accepts, etc.
             else -> SpecNode.Unknown(null, value, key)
         }
-    }
-
-    private fun String.toBigDecimalOrNull(): BigDecimal? = try {
-        BigDecimal(this)
-    } catch (e: NumberFormatException) {
-        null
     }
 }
