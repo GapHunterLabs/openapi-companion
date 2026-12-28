@@ -28,8 +28,8 @@ import org.jetbrains.yaml.psi.YAMLValue
 object PsiSpecNodes {
 
     /**
-     * How many levels below the root a value is still read. A value deeper than that is [SpecNode.Unknown], which the
-     * check never reports: the tree is built by recursion, and an unbounded depth could overflow the stack.
+     * A value this many levels below the root, or deeper, is [SpecNode.Unknown], which the check never reports: the
+     * tree is built by recursion, and an unbounded depth could overflow the stack. The root is level 0.
      */
     const val MAX_DEPTH = 64
 

@@ -34,13 +34,15 @@ object RefConventionMismatch {
         return when (specVersion) {
             OpenApiDetector.SpecVersion.OPENAPI_3 ->
                 if (fragment.startsWith(SWAGGER_2_PREFIX)) {
-                    "uses the Swagger 2.0 '#/definitions/...' convention, but this is an OpenAPI 3.x document -- schemas live under '#/components/schemas/...' here"
+                    "uses the Swagger 2.0 '#/definitions/...' convention, but this is an OpenAPI 3.x document, " +
+                        "where schemas live under '#/components/schemas/...'"
                 } else {
                     null
                 }
             OpenApiDetector.SpecVersion.SWAGGER_2 ->
                 if (fragment.startsWith(OPENAPI_3_PREFIX)) {
-                    "uses the OpenAPI 3.x '#/components/schemas/...' convention, but this is a Swagger 2.0 document -- schemas live under '#/definitions/...' here"
+                    "uses the OpenAPI 3.x '#/components/schemas/...' convention, but this is a Swagger 2.0 document, " +
+                        "where schemas live under '#/definitions/...'"
                 } else {
                     null
                 }

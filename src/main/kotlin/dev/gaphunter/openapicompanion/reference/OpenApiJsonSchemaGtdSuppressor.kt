@@ -12,8 +12,7 @@ import dev.gaphunter.openapicompanion.licensing.CheckLicense
  * [YamlOpenApiRefReference] get a chance to resolve instead --
  * `GotoDeclarationHandler`s are consulted by the platform before
  * generic `PsiReference`-based resolution, so without this the bundled
- * handler wins first regardless of what this plugin contributes (see
- * `KNOWN_ISSUES.md` Round 1).
+ * handler wins first regardless of what this plugin contributes.
  *
  * Only suppresses when [isLicensed] is true: an unlicensed user would
  * otherwise lose the bundled navigation entirely and get nothing in

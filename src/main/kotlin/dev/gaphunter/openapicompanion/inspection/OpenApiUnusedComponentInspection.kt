@@ -44,7 +44,7 @@ abstract class OpenApiUnusedComponentInspectionBase(
             if (pointer in usedByDiscriminator || search.isReferencedAnywhere(pointer)) return@mapNotNull null
             manager.createProblemDescriptor(
                 declaration.anchor,
-                "Potentially unused component '${declaration.name}' -- no \$ref to $pointer found in this project",
+                "Potentially unused component '${declaration.name}': no \$ref to $pointer found in this project",
                 isOnTheFly,
                 LocalQuickFix.EMPTY_ARRAY,
                 ProblemHighlightType.LIKE_UNUSED_SYMBOL,

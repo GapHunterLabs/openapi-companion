@@ -21,9 +21,7 @@ import dev.gaphunter.openapicompanion.licensing.CheckLicense
  * [isLicensed] is injectable (defaults to the real [CheckLicense] check)
  * so tests can exercise real resolution logic without a live
  * [com.intellij.ui.LicensingFacade], which is never initialized in a
- * test sandbox -- the same dependency-injection shape already used
- * elsewhere in this catalog (e.g. FirestoreRestClient's injectable
- * httpGet/httpPost) for the same reason.
+ * test sandbox.
  */
 class JsonOpenApiRefReference(
     element: JsonStringLiteral,
@@ -31,10 +29,8 @@ class JsonOpenApiRefReference(
 ) : PsiReferenceBase<JsonStringLiteral>(element, ElementManipulators.getValueTextRange(element)) {
 
     override fun resolve(): PsiElement? {
-        // 100% Paid, no free tier: navigation itself is the product, so it
-        // never works without a license -- unlike this catalog's Freemium
-        // plugins, where the base plugin stays fully functional and only a
-        // specific extra feature gates on isLicensed().
+        // No free tier: navigation itself is the product, so it never works
+        // without a license.
         if (!isLicensed()) return null
         return OpenApiRefTarget.resolve(element, element.value)
     }

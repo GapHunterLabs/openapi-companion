@@ -73,7 +73,7 @@ class OpenApiRefAnnotator(
             val specVersion = SpecFiles.versionOf(element.containingFile)
             val conventionMismatch = specVersion?.let { RefConventionMismatch.describe(refText, it) }
             val message = if (conventionMismatch != null) {
-                "Cannot resolve reference '$refText' -- it $conventionMismatch"
+                "Cannot resolve reference '$refText': it $conventionMismatch"
             } else {
                 "Cannot resolve reference '$refText'"
             }

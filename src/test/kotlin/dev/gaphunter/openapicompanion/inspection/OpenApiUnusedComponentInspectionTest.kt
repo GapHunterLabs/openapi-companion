@@ -53,6 +53,15 @@ class OpenApiUnusedComponentInspectionTest : BasePlatformTestCase() {
         assertEquals(setOf("DeprecatedUser"), flaggedInDemo("swagger2.yaml"))
     }
 
+    fun testTheMessageNamesTheComponentAndThePointerItLookedFor() {
+        flaggedInDemo("openapi.yaml")
+        val messages = myFixture.doHighlighting().mapNotNull { it.description }.filter { it.contains("'LegacyError'") }
+        assertEquals(
+            listOf("Potentially unused component 'LegacyError': no \$ref to #/components/responses/LegacyError found in this project"),
+            messages,
+        )
+    }
+
     fun testReportsNothingWithoutALicense() {
         assertEquals(emptySet<String>(), flaggedInDemo("openapi.yaml", licensed = false))
     }

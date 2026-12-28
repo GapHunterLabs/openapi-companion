@@ -55,14 +55,22 @@ class OpenApiRefAnnotatorTest : BasePlatformTestCase() {
         register(licensed = true)
         myFixture.configureByText("api.yaml", "openapi: 3.0.3\ncomponents:\n  schemas:\n    Pet: {}\n    R:\n      ${d}ref: '#/definitions/Pet'\n")
         val message = broken().single().message
-        assertTrue(message, message.startsWith("Cannot resolve reference '#/definitions/Pet' -- it uses the Swagger 2.0"))
+        assertEquals(
+            "Cannot resolve reference '#/definitions/Pet': it uses the Swagger 2.0 '#/definitions/...' convention, " +
+                "but this is an OpenAPI 3.x document, where schemas live under '#/components/schemas/...'",
+            message,
+        )
     }
 
     fun `test a Swagger 2 document using the OpenAPI 3 path gets the convention hint`() {
         register(licensed = true)
         myFixture.configureByText("api.json", "{\"swagger\": \"2.0\", \"definitions\": {\"Pet\": {}, \"R\": {\"${d}ref\": \"#/components/schemas/Pet\"}}}")
         val message = broken().single().message
-        assertTrue(message, message.contains("uses the OpenAPI 3.x '#/components/schemas/...' convention"))
+        assertEquals(
+            "Cannot resolve reference '#/components/schemas/Pet': it uses the OpenAPI 3.x '#/components/schemas/...' " +
+                "convention, but this is a Swagger 2.0 document, where schemas live under '#/definitions/...'",
+            message,
+        )
     }
 
     /** A fragment has no version of its own, so there's no convention to compare: the plain message. */
@@ -95,6 +103,21 @@ class OpenApiRefAnnotatorTest : BasePlatformTestCase() {
             "{\"openapi\": \"3.0.3\", \"components\": {\"schemas\": {\"M\": {\"${d}ref\": \"shared/money.yaml#/Cash\"}}}}")
         assertEquals(listOf("Cannot resolve reference 'shared/money.yaml#/Cash'"), broken().map { it.message })
         assertEquals(1, hits.size)
+    }
+
+    /**
+     * Only a relative path resolves. The same existing file of the project, named by its absolute path, by its URL
+     * (`temp://` in the test file system, `file://` on disk) or by a drive path, gets the warning.
+     */
+    fun `test an absolute path into the project is reported and the relative path is not`() {
+        register(licensed = true)
+        val target = myFixture.addFileToProject("shared/pet.yaml", "Pet:\n  type: object\n").virtualFile
+        myFixture.configureByText("api.yaml", "openapi: 3.0.3\ncomponents:\n  schemas:\n    R:\n      ${d}ref: 'shared/pet.yaml#/Pet'\n")
+        assertEquals("relative", emptyList<Annotation>(), broken())
+        for (ref in listOf(target.path + "#/Pet", target.url + "#/Pet", "C:" + target.path + "#/Pet")) {
+            myFixture.configureByText("api.yaml", "openapi: 3.0.3\ncomponents:\n  schemas:\n    R:\n      ${d}ref: '$ref'\n")
+            assertEquals(ref, listOf("Cannot resolve reference '$ref'"), broken().map { it.message })
+        }
     }
 
     // ---------- remote refs ----------

@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Two warnings read as one sentence.** The hint on a ref written with
+  the other version's convention, and the unused-component warning, no
+  longer join their two parts with a double hyphen:
+  `Potentially unused component 'LegacyError': no $ref to
+  #/components/responses/LegacyError found in this project`.
+
 ### Fixed
 
 - **A number with a huge exponent in an example could run the IDE out of
@@ -30,8 +38,8 @@
   were, and a long list of missing required properties shows the first
   five.
 - **A deeply nested example can't overflow the stack.** The example check
-  reads a spec down to 64 levels below the root, and leaves anything
-  deeper unchecked instead of failing.
+  reads a value up to 63 levels below the root of a spec, and leaves
+  anything deeper unchecked instead of failing.
 - **A `$ref` can't reach a file outside the project.** Ctrl+Click and the
   example check used to open any file a ref named: `../` out of the
   project, an absolute path or a `file://` URI. Now only a relative path
