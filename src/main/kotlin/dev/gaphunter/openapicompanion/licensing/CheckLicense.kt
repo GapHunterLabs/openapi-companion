@@ -23,28 +23,18 @@ import java.security.cert.X509Certificate
 import java.util.Base64
 
 /**
- * Ported verbatim from JetBrains's own reference implementation
+ * The license check, ported from JetBrains's reference implementation
  * (github.com/JetBrains/marketplace-makemecoffee-plugin,
- * src/main/java/com/company/license/CheckLicense.java) -- the same port
- * already used in ansible-companion (a real assigned code) and
- * api-security-companion (also a real assigned code, Freemium). The
- * certificate/crypto logic below is JetBrains's own boilerplate for
- * verifying a license was genuinely signed by them -- do not modify it
- * when adapting this file, only PRODUCT_CODE is project-specific.
+ * src/main/java/com/company/license/CheckLicense.java). The certificate and
+ * signature code below is JetBrains's own, for verifying that a license was
+ * signed by JetBrains: keep it as it is. Only PRODUCT_CODE belongs to this
+ * plugin, and it must match the code of the <product-descriptor> in
+ * plugin.xml.
  *
- * This plugin is 100% Paid, no free tier -- unlike the Freemium plugins
- * above (where only a specific Pro feature gates on isLicensed()),
- * every real entry point in this plugin calls into this check: the
- * reference resolvers (go-to-definition never resolves without a
- * license) and the annotator (shows a "license required" message
- * instead of a real diagnostic). See CheckLicenseGate.kt.
- *
- * PRODUCT_CODE is the real code JetBrains Marketplace assigned on
- * enrolling this plugin in the Paid pricing model (2026-08-04) -- unlike
- * ansible-companion's Freemium enrollment (which went through a support
- * ticket before a code was assigned), Paid assigned the code immediately
- * on selecting the pricing model. See the matching <product-descriptor>
- * in plugin.xml and the AAAA.N.N version-scheme change it forced.
+ * The plugin is paid, with no free tier. These features call this check
+ * first: the reference resolvers and go-to-declaration, the annotator
+ * (which shows a "license required" message instead of a diagnostic) and
+ * the two inspections.
  */
 object CheckLicense {
     private const val PRODUCT_CODE = "POPENAPICOMPANI"
@@ -162,10 +152,9 @@ object CheckLicense {
             registerAction = actionManager.getAction("Register")
         }
         if (registerAction != null) {
-            // Same API confirmed across every other plugin in this catalog that
-            // ports this file: invokeAction is ActionUtil's own documented
-            // replacement for the deprecated Component-based overload, accepts
-            // DataContext, and isn't flagged Experimental/OverrideOnly/Internal.
+            // invokeAction is ActionUtil's documented replacement for the
+            // deprecated Component-based overload, accepts a DataContext, and
+            // isn't flagged Experimental, OverrideOnly or Internal.
             ActionUtil.invokeAction(
                 registerAction,
                 asDataContext(productCode, message),
