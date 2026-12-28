@@ -6,8 +6,8 @@ import com.intellij.lang.annotation.Annotator
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
-import dev.gaphunter.openapicompanion.detection.OpenApiDetector
 import dev.gaphunter.openapicompanion.detection.RefConventionMismatch
+import dev.gaphunter.openapicompanion.detection.SpecFiles
 import dev.gaphunter.openapicompanion.licensing.CheckLicense
 import dev.gaphunter.openapicompanion.licensing.LicenseNotice
 import dev.gaphunter.openapicompanion.reference.JsonOpenApiRefReference
@@ -70,7 +70,7 @@ class OpenApiRefAnnotator(
         val resolves = resolve { true }
 
         if (!resolves) {
-            val specVersion = OpenApiDetector.detect(element.containingFile.text)
+            val specVersion = SpecFiles.versionOf(element.containingFile)
             val conventionMismatch = specVersion?.let { RefConventionMismatch.describe(refText, it) }
             val message = if (conventionMismatch != null) {
                 "Cannot resolve reference '$refText' -- it $conventionMismatch"

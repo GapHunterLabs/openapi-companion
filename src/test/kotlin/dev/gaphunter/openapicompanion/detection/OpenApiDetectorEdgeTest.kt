@@ -92,6 +92,56 @@ class OpenApiDetectorEdgeTest {
         assertNull(OpenApiDetector.detect("tools:\n  \"openapi\": \"3.0.0\"\n"))
     }
 
+    /** YAML needs a space after the colon of a plain key: `openapi:3.0.0` is one plain scalar, not a key and a value. */
+    @Test
+    fun aPlainYamlKeyNeedsASpaceAfterItsColon() {
+        for (text in listOf("openapi:3.0.0\n", "openapi:'3.0.0'\n", "swagger:2.0\n", "swagger:'2.0'\n")) {
+            assertNull(text, OpenApiDetector.detect(text))
+        }
+        val headers = mapOf(
+            "openapi:\t3.0.0\n" to SpecVersion.OPENAPI_3,
+            "openapi  : 3.0.0\n" to SpecVersion.OPENAPI_3,
+            "openapi:\n  3.0.0\n" to SpecVersion.OPENAPI_3,
+            "openapi: 3.0.0\r\ninfo: {}\r\n" to SpecVersion.OPENAPI_3,
+            "\"openapi\":3.0.3\n" to SpecVersion.OPENAPI_3,
+            "swagger: '2.0'\n" to SpecVersion.SWAGGER_2,
+        )
+        for ((text, expected) in headers) assertEquals(text, expected, OpenApiDetector.detect(text))
+    }
+
+    /** A YAML spec written in flow style, `{openapi: 3.0.0, ...}`, has its header as a plain or single-quoted key. */
+    @Test
+    fun yamlFlowStyleHeadersThatCount() {
+        val cases = mapOf(
+            "{openapi: 3.0.0, info: {title: x}}" to SpecVersion.OPENAPI_3,
+            "{openapi: '3.1.0'}" to SpecVersion.OPENAPI_3,
+            "{'openapi': \"3.0.0\"}" to SpecVersion.OPENAPI_3,
+            "{ swagger: '2.0', paths: {} }" to SpecVersion.SWAGGER_2,
+            "{\n  info: {title: x},\n  openapi: 3.0.3,\n  paths: {}\n}\n" to SpecVersion.OPENAPI_3,
+            "{d: it's, openapi: 3.0.0}" to SpecVersion.OPENAPI_3,
+            "{d: 'it''s', openapi: 3.0.0}" to SpecVersion.OPENAPI_3,
+            "{d: [a, 'b, c'], openapi: 3.2.0}" to SpecVersion.OPENAPI_3,
+        )
+        for ((text, expected) in cases) assertEquals(text, expected, OpenApiDetector.detect(text))
+    }
+
+    @Test
+    fun yamlFlowStyleThatMustNotCount() {
+        for (text in listOf(
+            "{tools: {openapi: 3.0.0}}",            // nested
+            "[openapi: 3.0.0]",                     // root is a sequence
+            "{openapi:3.0.0}",                      // no space: one plain scalar
+            "{x-openapi: 3.0.0}",
+            "{openapiX: 3.0.0}",
+            "{openapi: 2.0}",
+            "{swagger: 2.0.1}",
+            "{d: 'a, openapi: 3.0.0'}",             // only inside a quoted value
+            "{d: x} {openapi: 3.0.0}",              // after the root closed
+        )) {
+            assertNull(text, OpenApiDetector.detect(text))
+        }
+    }
+
     /** A large document without a header is read once, without running out of stack or time. */
     @Test
     fun deepAndLargeJsonWithoutAHeader() {

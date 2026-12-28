@@ -45,6 +45,13 @@
 - **A `$ref` with lower-case escapes counts as a use.** `%7b` and `%7B`
   are the same character, so a component referenced as
   `#/components/schemas/%7bId%7d` is no longer called unused.
+- **A large spec is read once per edit, not once per `$ref`.** The spec
+  version used to be detected again, over the whole text, for every
+  `$ref` in the file. It's now remembered until the file changes.
+- **YAML headers are read as YAML reads them.** `openapi:3.0.0`, with no
+  space after the colon, is one plain value in YAML and no longer makes
+  a file a spec. A YAML spec written in flow style
+  (`{openapi: 3.0.0, ...}`) is now recognized.
 
 ## [2026.4.3]
 

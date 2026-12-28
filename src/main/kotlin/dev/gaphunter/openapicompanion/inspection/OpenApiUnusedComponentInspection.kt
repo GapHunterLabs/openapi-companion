@@ -7,7 +7,7 @@ import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiFile
-import dev.gaphunter.openapicompanion.detection.OpenApiDetector
+import dev.gaphunter.openapicompanion.detection.SpecFiles
 import dev.gaphunter.openapicompanion.licensing.CheckLicense
 import dev.gaphunter.openapicompanion.usage.ComponentCollector
 import dev.gaphunter.openapicompanion.usage.ComponentUsageMatcher
@@ -31,7 +31,7 @@ abstract class OpenApiUnusedComponentInspectionBase(
 ) : LocalInspectionTool() {
 
     override fun checkFile(file: PsiFile, manager: InspectionManager, isOnTheFly: Boolean): Array<ProblemDescriptor>? {
-        val version = OpenApiDetector.detect(file.text) ?: return null
+        val version = SpecFiles.versionOf(file) ?: return null
         if (!isLicensed()) return null
         val declarations = ComponentCollector.collect(file, version)
         if (declarations.isEmpty()) return null

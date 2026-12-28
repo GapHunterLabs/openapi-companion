@@ -46,7 +46,8 @@ or YAML specs, resolved entirely against local files, and warns on any
   (`com.intellij.json.psi` and `org.jetbrains.yaml.psi`) rather than
   favoring one format and leaving the other half-supported.
 - **Detected by real content, never by file extension** (`openapi:
-  "3.x"` / `swagger: "2.0"` at the top level). A `.json`/`.yaml` file
+  "3.x"` / `swagger: "2.0"` at the top level, in YAML block or flow
+  style or in JSON). A `.json`/`.yaml` file
   alone means nothing, same principle already established elsewhere in
   this catalog.
 - Every rule here is a normal `Annotator`/`PsiReferenceContributor`,
