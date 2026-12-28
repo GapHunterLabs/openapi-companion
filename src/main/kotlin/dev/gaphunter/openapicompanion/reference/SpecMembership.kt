@@ -2,7 +2,7 @@ package dev.gaphunter.openapicompanion.reference
 
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.DumbService
-import com.intellij.openapi.vfs.VfsUtilCore
+import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
@@ -13,7 +13,6 @@ import com.intellij.psi.util.CachedValueProvider
 import com.intellij.psi.util.CachedValuesManager
 import com.intellij.psi.util.PsiModificationTracker
 import dev.gaphunter.openapicompanion.detection.OpenApiDetector
-import dev.gaphunter.openapicompanion.example.SpecPointer
 
 /**
  * Decides whether a file's `$ref` values belong to an OpenAPI/Swagger document: the file is a spec itself (it has an
@@ -62,7 +61,7 @@ object SpecMembership {
                         if (candidate in visited) return@processCandidateFilesForText true
                         val text = psiManager.findFile(candidate)?.viewProvider?.contents?.toString()
                             ?: return@processCandidateFilesForText true
-                        if (!pointsAt(text, candidate, referenced)) return@processCandidateFilesForText true
+                        if (!pointsAt(project, text, candidate, referenced)) return@processCandidateFilesForText true
                         visited += candidate
                         if (OpenApiDetector.detect(text) != null) {
                             reachedSpec = true
@@ -79,13 +78,10 @@ object SpecMembership {
         return false
     }
 
-    /** True when one of [text]'s `$ref` file parts, read relative to [from], is [referenced]. */
-    private fun pointsAt(text: String, from: VirtualFile, referenced: VirtualFile): Boolean {
-        val baseDir = from.parent ?: return false
-        return REF_FILE_PART.findAll(text).any { match ->
-            val path = SpecPointer.percentDecode(match.groupValues[1]) ?: return@any false
-            // A remote ref (`https://...`, `//host/...`) never resolves to a local file here.
-            VfsUtilCore.findRelativeFile(path, baseDir) == referenced
-        }
-    }
+    /**
+     * True when one of [text]'s `$ref` file parts, read relative to [from] by the rule Ctrl+Click follows
+     * ([LocalRefFile]), is [referenced]. A remote ref, an absolute path and a path out of the project never count.
+     */
+    private fun pointsAt(project: Project, text: String, from: VirtualFile, referenced: VirtualFile): Boolean =
+        REF_FILE_PART.findAll(text).any { match -> LocalRefFile.find(project, from, match.groupValues[1]) == referenced }
 }

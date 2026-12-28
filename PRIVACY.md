@@ -47,7 +47,9 @@ read it:
 **None from the plugin.** Error reports, when you send them, are sent by the IDE
 (see above). OpenAPI Companion makes zero network calls during normal
 operation. Every `$ref` resolution it performs runs entirely in-process,
-inside your IDE, against local files already on disk. Nothing you write,
+inside your IDE, against files already on disk: a `$ref` in your project
+never opens a file outside it, and one in a spec opened on its own only
+reaches the files below that spec's folder. Nothing you write,
 open, or edit is ever sent anywhere. An `http(s)://` `$ref` is never
 fetched over the network: it is left without navigation and without a
 warning.

@@ -65,6 +65,21 @@ class SpecMembershipTest : BasePlatformTestCase() {
 
     // ---------- what is not part of a spec ----------
 
+    /** A spec reaches a fragment only by a ref Ctrl+Click would follow, so not by climbing out of the project. */
+    fun `test a fragment outside the project isn't part of the spec that climbs out to it`() {
+        val outside = OutsideProjectFiles(myFixture, testRootDisposable)
+        try {
+            spec("api.yaml", "../elsewhere/order.yaml#/Order")
+            outside.inMemory("elsewhere", "item.yaml", "Item:\n  type: object\n")
+            val text = orderWithItemRef
+            val order = outside.inMemory("elsewhere", "order.yaml", text.replace("<caret>", ""))
+            myFixture.configureFromExistingVirtualFile(order)
+            assertNull(navigateAt(text.indexOf("<caret>")))
+        } finally {
+            outside.deleteAll()
+        }
+    }
+
     fun `test a fragment no spec uses doesn't navigate`() {
         myFixture.addFileToProject("schemas/item.yaml", "Item:\n  type: object\n")
         assertNull(target("schemas/order.yaml", orderWithItemRef))
