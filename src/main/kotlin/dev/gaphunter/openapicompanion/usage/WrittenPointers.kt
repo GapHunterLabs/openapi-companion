@@ -3,19 +3,16 @@ package dev.gaphunter.openapicompanion.usage
 import dev.gaphunter.openapicompanion.example.SpecPointer
 
 /**
- * Finds the pointers a text writes with escapes, which a plain search for the pointer misses: percent escapes in any
- * mix (`%7bId%7D`, only some characters), and the JSON string escapes for a slash and for a character by its code,
- * which PHP writes by default for every slash and every letter outside ASCII.
+ * Reads every pointer into a section that a text writes, in one pass, and undoes its escapes: percent escapes in any mix
+ * (`%7bId%7D`, only some characters), and the JSON string escapes for a slash and for a character by its code, which PHP
+ * writes by default for every slash and every letter outside ASCII.
  */
-object EscapedPointers {
+object WrittenPointers {
 
     private val JSON_SLASH_OR_CODE = Regex("""\\(?:/|u([0-9A-Fa-f]{4}))""")
 
-    /** A longer one isn't read, so a line with thousands of `#` can't take quadratic time. */
+    /** A longer one is cut here, so a line with thousands of `#` can't take quadratic time. */
     private const val MAX_POINTER_LENGTH = 4096
-
-    /** False when [text] has no escape at all, so there is nothing for [componentsIn] to find. */
-    fun mayBeIn(text: CharSequence): Boolean = text.any { it == '%' || it == '\\' }
 
     /**
      * The components of [section] (`components/schemas`) that some pointer in [text] goes to or into, each as
@@ -41,7 +38,7 @@ object EscapedPointers {
     private const val SLASH_STARTS = "/%\\"
 
     private fun decode(written: String): String? {
-        if (!mayBeIn(written)) return null
+        if (written.none { it == '%' || it == '\\' }) return written
         val unescaped = JSON_SLASH_OR_CODE.replace(written) { match ->
             val code = match.groupValues[1]
             if (code.isEmpty()) "/" else code.toInt(16).toChar().toString()

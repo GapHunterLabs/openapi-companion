@@ -90,6 +90,12 @@ class UsesThatAreEasyToMissTest : BasePlatformTestCase() {
         assertEquals(listOf("Lonely"), unused("api.yaml", "swagger: '2.0'\npaths: {}\ndefinitions:\n  Pet:\n    type: object\n  Lonely:\n    type: object\n"))
     }
 
+    /** In running text nothing marks where a name with spaces ends, so it is searched for by name. */
+    fun `test a name with spaces in a comment is a use`() {
+        val pet = "    'Pet Shop':\n      type: object\n    'Pet Sho':\n      type: object\n"
+        assertEquals(listOf("Lonely", "Pet Sho"), unused("api.yaml", yamlSpec("type: object", pet) + "# see #/components/schemas/Pet Shop for the owner\n"))
+    }
+
     fun `test a malformed escape is no use`() {
         assertEquals(listOf("Lonely", "Pet"), unused("api.yaml", yamlSpec("${d}ref: '#/components/schemas/%ZZPet'", "    Pet:\n      type: object\n")))
     }

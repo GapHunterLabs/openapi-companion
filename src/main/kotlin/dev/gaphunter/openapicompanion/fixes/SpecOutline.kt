@@ -12,6 +12,7 @@ import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiFileFactory
 import com.intellij.psi.SyntaxTraverser
+import org.jetbrains.yaml.YAMLTokenTypes
 import org.jetbrains.yaml.psi.YAMLAnchor
 import org.jetbrains.yaml.psi.YAMLBlockScalar
 import org.jetbrains.yaml.psi.YAMLFile
@@ -19,7 +20,6 @@ import org.jetbrains.yaml.psi.YAMLMapping
 import org.jetbrains.yaml.psi.YAMLQuotedText
 import org.jetbrains.yaml.psi.YAMLScalar
 import org.jetbrains.yaml.psi.YAMLSequence
-import org.jetbrains.yaml.psi.YAMLValue
 
 /**
  * Everything a spec says, as flat lists: each scalar and each empty object or array with its path, in file order, plus
@@ -71,8 +71,9 @@ class SpecOutline private constructor(private val leaves: List<Leaf>, private va
             for (element in all) {
                 ProgressManager.checkCanceled()
                 if (element is PsiErrorElement) return null
-                if (element is PsiComment || element is YAMLAnchor) marks += Mark(element.textRange.startOffset, element.text)
-                if (element is YAMLValue) element.tag?.let { marks += Mark(it.textRange.startOffset, it.text) }
+                if (element is PsiComment || element is YAMLAnchor || element.node?.elementType == YAMLTokenTypes.TAG) {
+                    marks += Mark(element.textRange.startOffset, element.text)
+                }
             }
             val roots: List<PsiElement?> = when (file) {
                 is YAMLFile -> file.documents.map { it.topLevelValue }

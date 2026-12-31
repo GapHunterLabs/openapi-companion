@@ -14,6 +14,13 @@ object TextEdits {
         return result.toString()
     }
 
+    /** Where [offset] is once every edit is made. Inside a replaced text, it stays as far from its start as it can. */
+    fun moved(offset: Int, edits: List<TextEdit>): Int {
+        val before = edits.filter { it.end <= offset }.sumOf { it.replacement.length - (it.end - it.start) }
+        val around = edits.find { it.start < offset && offset < it.end } ?: return offset + before
+        return around.start + before + minOf(offset - around.start, around.replacement.length)
+    }
+
     /** Last one first, so an edit never moves the offsets of the ones still to make. */
     fun inApplyOrder(edits: List<TextEdit>): List<TextEdit> =
         edits.withIndex().sortedWith(compareByDescending<IndexedValue<TextEdit>> { it.value.start }.thenByDescending { it.index }).map { it.value }

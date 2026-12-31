@@ -31,7 +31,8 @@ object UnusedComponents {
     /** The JSON Schema keywords that give a schema another name to be referenced by. */
     private val OWN_NAME_KEYWORDS = setOf("\$id", "\$anchor", "\$dynamicAnchor", "\$recursiveAnchor")
 
-    fun of(file: PsiFile): List<ComponentDeclaration<PsiElement>> {
+    /** Those of [file], or only the ones that are also [wanted]: each one that isn't used takes a search of its own. */
+    fun of(file: PsiFile, wanted: (ComponentDeclaration<PsiElement>) -> Boolean = { true }): List<ComponentDeclaration<PsiElement>> {
         val version = SpecFiles.versionOf(file) ?: return emptyList()
         val source = file.originalFile.virtualFile ?: return emptyList()
         if (!ProjectFileIndex.getInstance(file.project).isInContent(source)) return emptyList()
@@ -41,7 +42,7 @@ object UnusedComponents {
         val usedByDiscriminator = ComponentUsageMatcher.usedByDiscriminator(declarations)
         val search = ProjectRefTextSearch(file.project)
         val aliases by lazy(LazyThreadSafetyMode.NONE) { aliasesOf(file) }
-        return declarations.filter { declaration ->
+        return declarations.filter(wanted).filter { declaration ->
             ProgressManager.checkCanceled()
             ComponentUsageMatcher.pointerOf(declaration.section, declaration.name) !in usedByDiscriminator &&
                 !search.isReferencedAnywhere(declaration.section, declaration.name) &&

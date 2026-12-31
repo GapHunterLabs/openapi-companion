@@ -1,6 +1,7 @@
 package dev.gaphunter.openapicompanion.usage
 
 import com.intellij.json.JsonFileType
+import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ProjectFileIndex
@@ -28,23 +29,24 @@ import java.io.IOException
  * One instance per inspection pass: file texts are cached for that pass
  * only, so a spec with hundreds of components reads each candidate once.
  */
-class ProjectRefTextSearch(private val project: Project) {
+class ProjectRefTextSearch(private val project: Project, private val read: (VirtualFile) -> CharSequence = { textOf(it) }) {
     private val scope = GlobalSearchScope.projectScope(project)
     private val psiManager = PsiManager.getInstance(project)
     private val texts = HashMap<VirtualFile, CharSequence?>()
-    private val escapedBySection = HashMap<String, Set<String>>()
+    private val writtenBySection = HashMap<String, Set<String>>()
 
     fun isReferencedAnywhere(section: String, name: String): Boolean {
         val pointer = ComponentUsageMatcher.pointerOf(section, name)
-        return ComponentUsageMatcher.needles(pointer).any { needle -> anyCandidateContains(needle) } ||
-            pointer in escapedBySection.getOrPut(section) { findEscaped(section) }
+        // One pass over the files answers for nearly every component in use; the rest are searched for one by one.
+        return pointer in writtenBySection.getOrPut(section) { findWritten(section) } ||
+            ComponentUsageMatcher.needles(pointer).any { needle -> anyCandidateContains(needle) }
     }
 
     /**
      * The same question for the YAML and JSON files the IDE may not index because of their size (over 2.5 MB unless
      * configured otherwise), which [isReferencedAnywhere] can't see. No index has them, so it walks the project's content
-     * and reads each one from disk: it is for a check made once, not for every inspection pass. A file that can't be read
-     * counts as a use. One over [MAX_SIZE] isn't read.
+     * and reads each one: it is for a check made once, not for every inspection pass. A file that can't be read counts as
+     * a use. One over [MAX_SIZE] isn't read.
      */
     fun isReferencedInLargeFiles(section: String, name: String): Boolean {
         val pointer = ComponentUsageMatcher.pointerOf(section, name)
@@ -52,8 +54,8 @@ class ProjectRefTextSearch(private val project: Project) {
         return largeFiles().any { file ->
             ProgressManager.checkCanceled()
             try {
-                val text = VfsUtilCore.loadText(file)
-                needles.any { ComponentUsageMatcher.containsPointer(text, it) } || pointer in EscapedPointers.componentsIn(text, section)
+                val text = read(file)
+                needles.any { ComponentUsageMatcher.containsPointer(text, it) } || pointer in WrittenPointers.componentsIn(text, section)
             } catch (e: IOException) {
                 true
             }
@@ -79,11 +81,15 @@ class ProjectRefTextSearch(private val project: Project) {
         return found
     }
 
-    private fun findEscaped(section: String): Set<String> {
+    private fun findWritten(section: String): Set<String> {
         val found = HashSet<String>()
-        forEachCandidate("#/$section/") { text ->
-            if (EscapedPointers.mayBeIn(text)) found += EscapedPointers.componentsIn(text, section)
-            true
+        // In the index, an escaped slash is part of the word after it: `components%2Fschemas` has no word `schemas`.
+        val escaped = section.split("/").flatMap { word -> ESCAPED_SLASHES.map { it + word } }
+        for (words in listOf("#/$section/") + escaped) {
+            forEachCandidate(words) { text ->
+                found += WrittenPointers.componentsIn(text, section)
+                true
+            }
         }
         return found
     }
@@ -100,5 +106,12 @@ class ProjectRefTextSearch(private val project: Project) {
     private companion object {
         const val LARGE_SIZE = 1024L * 1024
         const val MAX_SIZE = 20L * 1024 * 1024
+
+        /** A slash as a percent escape and as a JSON one, in both cases, without the character the index skips. */
+        val ESCAPED_SLASHES = listOf("2F", "2f", "u002F", "u002f")
+
+        /** As it is in the editor if it is open there, saved or not. */
+        fun textOf(file: VirtualFile): CharSequence =
+            FileDocumentManager.getInstance().getCachedDocument(file)?.immutableCharSequence ?: VfsUtilCore.loadText(file)
     }
 }

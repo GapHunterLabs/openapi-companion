@@ -5,6 +5,7 @@ import com.intellij.json.psi.JsonObject
 import com.intellij.json.psi.JsonProperty
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
+import dev.gaphunter.openapicompanion.pointer.YamlEntries
 import org.jetbrains.yaml.YAMLTokenTypes
 import org.jetbrains.yaml.psi.YAMLFile
 import org.jetbrains.yaml.psi.YAMLKeyValue
@@ -52,15 +53,17 @@ object ComponentInsertion {
     private fun yamlSpot(root: YAMLMapping, component: MissingComponent): Spot? {
         var mapping = root
         component.section.forEachIndexed { index, key ->
-            if (mapping.keyValues.any { it.keyText == MERGE || it.keyText == REF }) return null
+            if (has(mapping, MERGE) || has(mapping, REF)) return null
             val rest = component.path.drop(index)
-            val entry = mapping.getKeyValueByKey(key) ?: return Spot.Into(mapping, rest)
+            val entry = YamlEntries.find(mapping, key) ?: return Spot.Into(mapping, rest)
             val value = entry.value ?: return Spot.Valueless(entry, rest.drop(1))
             mapping = value as? YAMLMapping ?: return null
         }
-        if (mapping.keyValues.any { it.keyText == MERGE || it.keyText == REF || it.keyText == component.name }) return null
+        if (has(mapping, MERGE) || has(mapping, REF) || has(mapping, component.name)) return null
         return Spot.Into(mapping, listOf(component.name))
     }
+
+    private fun has(mapping: YAMLMapping, key: String): Boolean = YamlEntries.find(mapping, key) != null
 
     private fun jsonSpot(root: JsonObject, component: MissingComponent): Spot? {
         var container = root

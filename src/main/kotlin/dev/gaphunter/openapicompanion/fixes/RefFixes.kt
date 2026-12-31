@@ -54,12 +54,12 @@ internal abstract class RefFix(element: PsiElement, private val label: String, p
     override fun invoke(project: Project, editor: Editor?, file: PsiFile?) {
         PsiDocumentManager.getInstance(project).commitAllDocuments()
         val element = ref.element ?: return
-        val edits = plan(element)
-        if (edits.isNullOrEmpty()) {
+        val edits = SpecEditor.compute(project, label) { plan(element).orEmpty() } ?: return
+        if (edits.isEmpty()) {
             SpecEditor.say(project, "Nothing was changed: $NOT_SAFE")
             return
         }
-        SpecEditor.apply(project, element.containingFile, label, edits)
+        SpecEditor.apply(project, element.containingFile, label, edits, editor)
         applied(editor)
     }
 

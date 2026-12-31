@@ -71,6 +71,15 @@ class MissingComponentTest {
     }
 
     @Test
+    fun `an offset moves with the text around it`() {
+        // "abcdef" to "-XYbcdf"
+        val edits = listOf(TextEdit(1, 1, "X"), TextEdit(1, 1, "Y"), TextEdit(4, 5, ""), TextEdit(0, 1, "-"))
+        assertEquals(listOf(0, 3, 4, 5, 6, 6, 7), (0..6).map { TextEdits.moved(it, edits) })
+        val longer = listOf(TextEdit(2, 6, "12"), TextEdit(8, 9, "12345"))
+        assertEquals("inside a replaced text", listOf(2, 3, 4, 4, 4, 5, 6, 11), (2..9).map { TextEdits.moved(it, longer) })
+    }
+
+    @Test
     fun `edits are made from the last one back, and two at one place keep their order`() {
         val edits = listOf(TextEdit(1, 1, "X"), TextEdit(1, 1, "Y"), TextEdit(4, 5, ""), TextEdit(0, 1, "-"))
         assertEquals("-XYbcdf", TextEdits.apply("abcdef", edits))

@@ -3,11 +3,8 @@ package dev.gaphunter.openapicompanion.fixes
 import com.intellij.codeInsight.intention.preview.IntentionPreviewInfo
 import com.intellij.codeInspection.LocalQuickFix
 import com.intellij.codeInspection.ProblemDescriptor
-import com.intellij.openapi.application.ReadAction
-import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.util.ThrowableComputable
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
 import dev.gaphunter.openapicompanion.usage.ProjectRefTextSearch
@@ -45,16 +42,11 @@ internal class DeleteUnusedComponentFix(private val section: String, private val
             SpecEditor.say(project, "'$shown' wasn't deleted: its uses can't be searched while the project is being indexed.")
             return
         }
-        val edits = ProgressManager.getInstance().runProcessWithProgressSynchronously(
-            ThrowableComputable<Result, RuntimeException> { ReadAction.compute<Result, RuntimeException> { check(anchor) } },
-            "Searching for Uses of '$shown'",
-            true,
-            project,
-        )
+        val result = SpecEditor.compute(project, "Searching for Uses of '$shown'") { check(anchor) } ?: return
         when {
-            !edits.unused -> SpecEditor.say(project, "'$shown' wasn't deleted: a file of the project uses it, or couldn't be read.")
-            edits.plan == null -> SpecEditor.say(project, "'$shown' wasn't deleted: it can't be taken out without changing something else in the spec.")
-            else -> SpecEditor.apply(project, anchor.containingFile, getName(), edits.plan)
+            !result.unused -> SpecEditor.say(project, "'$shown' wasn't deleted: a file of the project uses it, or couldn't be read.")
+            result.plan == null -> SpecEditor.say(project, "'$shown' wasn't deleted: it can't be taken out without changing something else in the spec.")
+            else -> SpecEditor.apply(project, anchor.containingFile, getName(), result.plan, null)
         }
     }
 
@@ -62,7 +54,7 @@ internal class DeleteUnusedComponentFix(private val section: String, private val
 
     private fun check(anchor: PsiElement): Result {
         val file = anchor.containingFile
-        val unused = UnusedComponents.of(file).any { it.anchor == anchor && it.section == section && it.name == name } &&
+        val unused = UnusedComponents.of(file) { it.anchor == anchor && it.section == section && it.name == name }.isNotEmpty() &&
             !ProjectRefTextSearch(file.project).isReferencedInLargeFiles(section, name)
         return Result(unused, if (unused) ComponentRemoval.plan(anchor, component) else null)
     }

@@ -1,16 +1,14 @@
 package dev.gaphunter.openapicompanion.usage
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The pointers read from a text that writes them with escapes. */
-class EscapedPointersTest {
+class WrittenPointersTest {
 
     private val b = 92.toChar().toString() // a backslash
 
-    private fun schemas(text: String) = EscapedPointers.componentsIn(text, "components/schemas")
+    private fun schemas(text: String) = WrittenPointers.componentsIn(text, "components/schemas")
 
     @Test
     fun `every escape is undone once`() {
@@ -31,7 +29,7 @@ class EscapedPointersTest {
     fun `only this section counts, and only from its start`() {
         assertEquals(emptySet<String>(), schemas("'#/components/responses/%50et'"))
         assertEquals(emptySet<String>(), schemas("'#/x/components/schemas/%50et'"))
-        assertEquals(setOf("#/definitions/Pet"), EscapedPointers.componentsIn("'#/definitions/%50et'", "definitions"))
+        assertEquals(setOf("#/definitions/Pet"), WrittenPointers.componentsIn("'#/definitions/%50et'", "definitions"))
     }
 
     /** A name with a space is read both ways, as `C` and as `C D`: in doubt, both count as used. */
@@ -51,12 +49,19 @@ class EscapedPointersTest {
     }
 
     @Test
-    fun `a pointer with no escape is left to the plain search`() {
-        assertEquals(emptySet<String>(), schemas("'#/components/schemas/Pet'"))
-        assertFalse(EscapedPointers.mayBeIn("'#/components/schemas/Pet'"))
-        assertFalse(EscapedPointers.mayBeIn(""))
-        assertTrue(EscapedPointers.mayBeIn("%"))
-        assertTrue(EscapedPointers.mayBeIn(b))
+    fun `a pointer with no escape is read as it is`() {
+        assertEquals(setOf("#/components/schemas/Pet"), schemas("'#/components/schemas/Pet'"))
+        assertEquals("the escapes of a pointer stay", setOf("#/components/schemas/a~1b"), schemas("#/components/schemas/a~1b/properties"))
+        assertEquals(emptySet<String>(), schemas(""))
+    }
+
+    @Test
+    fun `a pointer is read up to 4096 characters`() {
+        val head = "#/components/schemas/%41"
+        val longest = "b".repeat(4096 - head.length)
+        assertEquals(setOf("#/components/schemas/A$longest"), schemas("'$head$longest'"))
+        assertEquals("one more is cut", setOf("#/components/schemas/A$longest"), schemas("'$head${longest}c'"))
+        assertEquals("the component of a longer pointer is still found", setOf("#/components/schemas/A"), schemas("'$head/properties/$longest'"))
     }
 
     /** A line with thousands of `#` and no quote: each one reads to the end of the line. */

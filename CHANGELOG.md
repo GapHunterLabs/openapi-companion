@@ -36,6 +36,9 @@
 - **A section that comes from somewhere else has no component called
   `$ref` or `<<`.** With `schemas: {$ref: ./schemas.yaml}`, or a YAML
   merge key in the section, that key was called an unused component.
+- **A large YAML spec is checked faster.** The keys of an object are read
+  once per change instead of once per `$ref`, and the refs of the project
+  are collected in one pass. It shows with thousands of schemas.
 
 ## [2026.4.4]
 

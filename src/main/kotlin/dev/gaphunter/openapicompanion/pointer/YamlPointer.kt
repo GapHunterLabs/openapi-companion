@@ -11,9 +11,8 @@ import org.jetbrains.yaml.psi.YAMLValue
  * are written in YAML at least as often as JSON in practice, and a
  * `$ref` still uses the same RFC 6901 pointer syntax regardless of
  * which format the document is serialized in.
- * [org.jetbrains.yaml.psi.YAMLMapping.getKeyValueByKey] does the exact
- * per-segment lookup [JsonObject.findProperty] does for JSON -- no need
- * to hand-roll key matching.
+ * [YamlEntries] does the per-segment lookup [JsonObject.findProperty] does
+ * for JSON.
  */
 object YamlPointer {
     fun resolve(root: YAMLValue, pointer: String): PsiElement? {
@@ -27,7 +26,7 @@ object YamlPointer {
             val isLast = index == segments.lastIndex
             when (val node = current) {
                 is YAMLMapping -> {
-                    val keyValue = node.getKeyValueByKey(segment) ?: return null
+                    val keyValue = YamlEntries.find(node, segment) ?: return null
                     if (isLast) return keyValue.key ?: keyValue
                     current = keyValue.value ?: return null
                 }
