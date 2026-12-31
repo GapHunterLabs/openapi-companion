@@ -24,7 +24,9 @@ to send through the IDE (see [PRIVACY.md](PRIVACY.md)).
 Each feature on its own:
 [Example validation](docs/media/01-example-validation.gif) ·
 [Unused components](docs/media/02-unused-components.gif) ·
-[$ref navigation and broken $refs](docs/media/03-refs.gif)
+[Broken $refs](docs/media/03-refs.gif) ·
+[$ref paths from Swagger 2.0](docs/media/04-ref-paths.gif) ·
+[$ref navigation](docs/media/05-ref-navigation.gif)
 
 **Paid plugin with a free trial.** Every feature is included in the trial and in the license. Prices for
 one developer or a team are on the [Pricing tab](https://plugins.jetbrains.com/plugin/33349-openapi-companion/pricing).
