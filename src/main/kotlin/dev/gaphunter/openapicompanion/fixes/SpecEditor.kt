@@ -3,7 +3,7 @@ package dev.gaphunter.openapicompanion.fixes
 import com.intellij.codeInsight.intention.preview.IntentionPreviewInfo
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
-import com.intellij.openapi.application.ReadAction
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.Editor
@@ -25,7 +25,7 @@ internal object SpecEditor {
     fun <T : Any> compute(project: Project, title: String, work: () -> T): T? {
         var result: T? = null
         val finished = ProgressManager.getInstance().runProcessWithProgressSynchronously(
-            { ReadAction.run<RuntimeException> { result = work() } },
+            { ApplicationManager.getApplication().runReadAction(Runnable { result = work() }) },
             title,
             true,
             project,
