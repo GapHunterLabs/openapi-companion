@@ -25,7 +25,7 @@ object ComponentUsageMatcher {
      * (RFC 6901 section 6), e.g. `Order%20Item` for a name with a space --
      * with the hex digits in upper case and in lower case, since RFC 3986
      * allows both (`%7B` and `%7b`). A ref that mixes the two cases, or
-     * encodes only some of the characters, isn't found.
+     * encodes only some of the characters, is found by [WrittenPointers].
      */
     fun needles(pointer: String): List<String> {
         val upper = percentEncode(pointer)

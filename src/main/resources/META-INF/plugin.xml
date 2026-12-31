@@ -6,12 +6,12 @@
     <description><![CDATA[
         <p>$ref navigation and spec checks for OpenAPI and Swagger files in JSON and YAML: go to definition across files, broken references, unused components, and examples that don't match their schema. Resolved against local files only: no Spectral CLI, no account, no network calls.</p>
         <ul>
-          <li><b>Go to definition</b> (Ctrl+Click or Ctrl+B) on any <code>$ref</code>, in the same file or in another file of the same format.</li>
+          <li><b>Go to definition</b> (Ctrl+Click or Ctrl+B) on any <code>$ref</code>, in the same file or in another file of the project, JSON or YAML.</li>
           <li><b>Broken references:</b> every <code>$ref</code> that doesn't resolve is flagged, with a specific explanation when it uses the other version's convention (<code>#/definitions/</code> in OpenAPI 3.x, or <code>#/components/</code> in Swagger 2.0).</li>
+          <li><b>Quick fixes:</b> change a <code>$ref</code> to this version's path, one or all of the file; create the component a <code>$ref</code> is missing; delete an unused component. The rest of the spec is never touched.</li>
           <li><b>Unused components:</b> schemas, responses, parameters, examples, request bodies, headers, links and callbacks that nothing references are grayed out, like unused code.</li>
           <li><b>Examples checked against their schema:</b> <code>example</code> and <code>default</code> values are validated, including OpenAPI 3.1 type unions, OpenAPI 3.2 documents and formats such as <code>date-time</code>, <code>uuid</code> and <code>email</code>.</li>
         </ul>
-        <p>Not supported yet: a <code>$ref</code> from a JSON file into a YAML file, or the other way around.</p>
         <p>Paid plugin with a free trial. Licenses for one developer or a whole team are on the Pricing tab.</p>
         <p><a href="https://github.com/GapHunterLabs/openapi-companion">Documentation</a> · <a href="https://github.com/GapHunterLabs/openapi-companion/issues">Report an issue</a></p>
     ]]></description>
@@ -27,7 +27,7 @@
          release-version must share leading digits with the plugin's own
          version, which is why this build moved from 0.1.0 to the
          YYYY.N.N scheme. -->
-    <product-descriptor code="POPENAPICOMPANI" release-date="20260926" release-version="20264"/>
+    <product-descriptor code="POPENAPICOMPANI" release-date="20261231" release-version="20265"/>
 
     <extensions defaultExtensionNs="com.intellij">
         <notificationGroup id="OpenAPI Companion" displayType="BALLOON"/>
