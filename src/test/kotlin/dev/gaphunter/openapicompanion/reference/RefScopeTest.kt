@@ -59,6 +59,19 @@ class RefScopeTest : BasePlatformTestCase() {
         assertFalse("percent-encoded first character", resolves("spec4.yaml", OutsideProjectFiles.encodeFirst(path) + "#/A"))
     }
 
+    /**
+     * The platform's own lookup would find `pet.yaml` next to the spec for each of these, so only the rule on what a
+     * relative path is says no. The file is in the project: this is about the spelling, not about where it points.
+     */
+    fun `test a path that isn't relative doesn't resolve, even to a file next to the spec`() {
+        myFixture.addFileToProject("pet.yaml", "A:\n  type: object\n")
+        assertTrue("the file is there", resolves("spec.yaml", "pet.yaml#/A"))
+        assertFalse("a leading slash", resolves("spec2.yaml", "/pet.yaml#/A"))
+        assertFalse("a leading backslash", resolves("spec3.yaml", "\\pet.yaml#/A"))
+        assertFalse("a scheme", resolves("spec4.yaml", "file:pet.yaml#/A"))
+        assertFalse("a percent-encoded slash", resolves("spec5.yaml", "%2Fpet.yaml#/A"))
+    }
+
     /** A spec outside the project (opened on its own) can still use the files below its own folder, and no others. */
     fun `test a file outside the project resolves refs below its own folder only`() {
         val spec = outside.inMemory("standalone", "spec.yaml", "openapi: 3.0.3\npaths: {}\n")

@@ -1,5 +1,7 @@
 package dev.gaphunter.openapicompanion.licensing
 
+import com.intellij.notification.Notification
+import com.intellij.notification.Notifications
 import com.intellij.openapi.project.Project
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import java.util.concurrent.CountDownLatch
@@ -26,6 +28,19 @@ class OnceNoticeTest : BasePlatformTestCase() {
         unlicensed = true
         repeat(3) { notice.request(project) }
         assertEquals(1, shown)
+    }
+
+    /** A test IDE has no license service, as a real one at startup: the answer is null, neither yes nor no. */
+    fun `test the real notice says nothing until the license service answers`() {
+        assertNull("this test needs an IDE that hasn't answered", CheckLicense.isLicensed())
+        val said = mutableListOf<String>()
+        project.messageBus.connect(testRootDisposable).subscribe(Notifications.TOPIC, object : Notifications {
+            override fun notify(notification: Notification) {
+                said += notification.content
+            }
+        })
+        LicenseNotice.request(project)
+        assertEquals(emptyList<String>(), said)
     }
 
     fun `test it shows once when many threads ask at the same time`() {
