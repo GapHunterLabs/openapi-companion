@@ -27,7 +27,7 @@
          release-version must share leading digits with the plugin's own
          version, which is why this build moved from 0.1.0 to the
          YYYY.N.N scheme. -->
-    <product-descriptor code="POPENAPICOMPANI" release-date="20260926" release-version="20264"/>
+    <product-descriptor code="POPENAPICOMPANI" release-date="20261231" release-version="20265"/>
 
     <extensions defaultExtensionNs="com.intellij">
         <notificationGroup id="OpenAPI Companion" displayType="BALLOON"/>
