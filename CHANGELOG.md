@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [2026.5.0]
+
 ### Added
 
 - **Quick fixes on a broken `$ref`**, with Alt+Enter on the warning, in
@@ -306,7 +308,8 @@
 - No full JSON Schema instance validation (OAS 3.1 type unions
   included), a meaningfully larger scope than reference resolution.
 
-[Unreleased]: https://github.com/GapHunterLabs/openapi-companion/compare/2026.4.4...HEAD
+[Unreleased]: https://github.com/GapHunterLabs/openapi-companion/compare/2026.5.0...HEAD
+[2026.5.0]: https://github.com/GapHunterLabs/openapi-companion/compare/2026.4.4...2026.5.0
 [2026.4.4]: https://github.com/GapHunterLabs/openapi-companion/compare/2026.4.3...2026.4.4
 [2026.4.3]: https://github.com/GapHunterLabs/openapi-companion/compare/2026.4.2...2026.4.3
 [2026.4.2]: https://github.com/GapHunterLabs/openapi-companion/compare/2026.4.1...2026.4.2
