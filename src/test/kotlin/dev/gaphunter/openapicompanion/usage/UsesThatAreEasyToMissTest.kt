@@ -1,5 +1,6 @@
 package dev.gaphunter.openapicompanion.usage
 
+import com.intellij.openapi.application.WriteAction
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import dev.gaphunter.openapicompanion.inspection.OpenApiJsonUnusedComponentInspection
 import dev.gaphunter.openapicompanion.inspection.OpenApiYamlUnusedComponentInspection
@@ -64,6 +65,29 @@ class UsesThatAreEasyToMissTest : BasePlatformTestCase() {
     fun `test an escaped ref in another file is a use`() {
         myFixture.addFileToProject("fragments/a.json", "{\"$d" + "ref\": \"..$b/api.yaml#$b/components$b/schemas$b/Pet\"}")
         assertEquals(listOf("Lonely"), unused("api.yaml", yamlSpec("type: object", "    Pet:\n      type: object\n")))
+    }
+
+    /** With the slash as an escape, the index has no word `schemas` for that file: it has `2Fschemas`. */
+    fun `test a ref in another file with its slashes as escapes is a use`() {
+        val slashes = listOf("%2F", "%2f", "${b}u002F", "${b}u002f")
+        for ((index, slash) in slashes.withIndex()) {
+            for ((form, ref) in listOf(
+                "all" to "#${slash}components${slash}schemas${slash}Pet",
+                "the first" to "#${slash}components/schemas/Pet",
+                "the middle one" to "#/components${slash}schemas/Pet",
+                "the last" to "#/components/schemas${slash}Pet",
+            )) {
+                val other = myFixture.addFileToProject("other$index.json", "{\"${d}ref\": \"api.yaml$ref\"}")
+                assertEquals("$form of $slash", listOf("Lonely"), unused("api.yaml", yamlSpec("type: object", "    Pet:\n      type: object\n")))
+                WriteAction.runAndWait<Throwable> { other.virtualFile.delete(this) }
+            }
+        }
+        assertEquals("with none of them", listOf("Lonely", "Pet"), unused("api.yaml", yamlSpec("type: object", "    Pet:\n      type: object\n")))
+    }
+
+    fun `test a Swagger 2 ref in another file with its slashes as escapes is a use`() {
+        myFixture.addFileToProject("other.json", "{\"${d}ref\": \"api.yaml#%2Fdefinitions%2FPet\"}")
+        assertEquals(listOf("Lonely"), unused("api.yaml", "swagger: '2.0'\npaths: {}\ndefinitions:\n  Pet:\n    type: object\n  Lonely:\n    type: object\n"))
     }
 
     fun `test a malformed escape is no use`() {

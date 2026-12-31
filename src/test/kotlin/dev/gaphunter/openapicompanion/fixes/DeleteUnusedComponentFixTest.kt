@@ -4,7 +4,13 @@ import com.intellij.codeInsight.intention.IntentionAction
 import com.intellij.codeInspection.ex.QuickFixWrapper
 import com.intellij.notification.Notification
 import com.intellij.notification.Notifications
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.progress.ProgressIndicator
+import com.intellij.openapi.progress.ProgressManagerListener
+import com.intellij.openapi.progress.Task
+import com.intellij.testFramework.DumbModeTestUtils
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import dev.gaphunter.openapicompanion.inspection.OpenApiJsonUnusedComponentInspection
 import dev.gaphunter.openapicompanion.inspection.OpenApiYamlUnusedComponentInspection
@@ -99,6 +105,20 @@ class DeleteUnusedComponentFixTest : BasePlatformTestCase() {
         )
     }
 
+    /** They are between the braces but outside the component, so they aren't part of it. */
+    fun `test a comment next to the component in the same braces is never lost`() {
+        val specs = mapOf(
+            "alone.json" to "{\"openapi\": \"3.0.3\", \"components\": {\"schemas\": { /* mine */ \"A\": {}}}}",
+            "before the next.json" to "{\"openapi\": \"3.0.3\", \"components\": {\"schemas\": {\"A\": {}, /* about B */ \"B\": {}}}}",
+            "alone.yaml" to "openapi: 3.0.3\ncomponents:\n  schemas: {  # mine\n    A: {}}\n",
+        )
+        for ((name, text) in specs) {
+            said.clear()
+            assertEquals(name, text, delete(name, text, "A"))
+            assertEquals(name, listOf("'A' wasn't deleted: it can't be taken out without changing something else in the spec."), said)
+        }
+    }
+
     // ---------- JSON ----------
 
     fun `test JSON keeps its commas right`() {
@@ -142,6 +162,57 @@ class DeleteUnusedComponentFixTest : BasePlatformTestCase() {
         }
         myFixture.launchAction(fix("A"))
         assertEquals("once they are gone", head.trimEnd() + " {}\n", myFixture.file.text)
+    }
+
+    /** A large file open in the editor counts as it is there, not as it was last saved. */
+    fun `test a use not saved yet in a very large file counts`() {
+        val padding = "# padding padding padding padding padding padding\n".repeat(60_000)
+        val large = myFixture.addFileToProject("large.yaml", "x: 1\n$padding").virtualFile
+        open("a.yaml", head + "    A:\n      type: object\n")
+        val document = FileDocumentManager.getInstance().getDocument(large)!!
+        WriteCommandAction.runWriteCommandAction(project) { document.insertString(0, "y:\n  ${d}ref: 'a.yaml#/components/schemas/A'\n") }
+        assertTrue("not saved", FileDocumentManager.getInstance().isDocumentUnsaved(document))
+        val before = myFixture.file.text
+        myFixture.launchAction(fix("A"))
+        assertEquals(before, myFixture.file.text)
+        assertEquals(1, said.size)
+    }
+
+    fun `test nothing is deleted while the project is being indexed`() {
+        open("a.yaml", head + "    A:\n      type: object\n")
+        val fix = fix("A")
+        val before = myFixture.file.text
+        DumbModeTestUtils.runInDumbModeSynchronously(project) { fix.invoke(project, myFixture.editor, myFixture.file) }
+        assertEquals(before, myFixture.file.text)
+        assertEquals(listOf("'A' wasn't deleted: its uses can't be searched while the project is being indexed."), said)
+    }
+
+    fun `test nothing is deleted or said when the search is cancelled`() {
+        open("a.yaml", head + "    A:\n      type: object\n")
+        val fix = fix("A")
+        val before = myFixture.file.text
+        val titles = mutableListOf<String>()
+        val connection = ApplicationManager.getApplication().messageBus.connect(testRootDisposable)
+        connection.subscribe(ProgressManagerListener.TOPIC, object : ProgressManagerListener {
+            override fun beforeTaskStart(task: Task, indicator: ProgressIndicator) {
+                titles += task.title
+                indicator.cancel()
+            }
+        })
+        myFixture.launchAction(fix)
+        connection.disconnect()
+        assertEquals("the search was cancelled", listOf("Searching for Uses of 'A'"), titles)
+        assertEquals(before, myFixture.file.text)
+        assertEquals(emptyList<String>(), said)
+    }
+
+    /** A notification is HTML, and a component's name comes from the file. */
+    fun `test a name with HTML in it is shown as text`() {
+        open("a.yaml", head + "    '<img src=x>&amp;':\n      type: object\n")
+        val fix = fix("<img src=x>&amp;")
+        myFixture.addFileToProject("b.yaml", "x:\n  ${d}ref: 'a.yaml#/components/schemas/<img src=x>&amp;'\n")
+        myFixture.launchAction(fix)
+        assertEquals(listOf("'&lt;img src=x&gt;&amp;amp;' wasn't deleted: a file of the project uses it, or couldn't be read."), said)
     }
 
     fun `test a component renamed after the warning isn't deleted`() {

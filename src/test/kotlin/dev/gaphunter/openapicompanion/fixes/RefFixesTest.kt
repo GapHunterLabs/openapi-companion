@@ -3,11 +3,21 @@ package dev.gaphunter.openapicompanion.fixes
 import com.intellij.codeInsight.intention.IntentionAction
 import com.intellij.notification.Notification
 import com.intellij.notification.Notifications
+import com.intellij.json.JsonLanguage
+import com.intellij.json.psi.JsonStringLiteral
+import com.intellij.lang.injection.InjectedLanguageManager
+import com.intellij.lang.injection.MultiHostInjector
+import com.intellij.lang.injection.MultiHostRegistrar
 import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.util.TextRange
+import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiLanguageInjectionHost
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.testFramework.fixtures.CodeInsightTestUtil
 import dev.gaphunter.openapicompanion.highlighting.OpenApiRefAnnotator
+import dev.gaphunter.openapicompanion.usage.UnusedComponents
+import org.jetbrains.yaml.psi.YAMLQuotedText
 
 /** The fixes on a `$ref` that doesn't resolve, through the warning that offers them, with the license injected. */
 class RefFixesTest : BasePlatformTestCase() {
@@ -98,6 +108,13 @@ class RefFixesTest : BasePlatformTestCase() {
         val editor = com.intellij.openapi.fileEditor.FileEditorManager.getInstance(project).selectedEditor
         com.intellij.openapi.command.undo.UndoManager.getInstance(project).undo(editor)
         assertEquals("one undo step", text, myFixture.editor.document.text)
+    }
+
+    /** A spec in the middle of a migration can have both sections. */
+    fun `test a ref that resolves as it is isn't changed`() {
+        val text = "openapi: 3.0.3\npaths:\n  /a:\n    ${d}ref: '#/definitions/Own'\n  /b:\n    ${d}ref: '#/definitions/Pet'\n" +
+            "definitions:\n  Own: {}\ncomponents:\n  schemas:\n    Own: {}\n    Pet: {}\n"
+        assertEquals(text.replace("'#/definitions/Pet'", "'#/components/schemas/Pet'"), run("a.yaml", text, everyRef))
     }
 
     // ---------- the missing component ----------
@@ -201,6 +218,8 @@ class RefFixesTest : BasePlatformTestCase() {
         myFixture.addFileToProject("schemas.yaml", "A: {}\n")
         assertEquals("a ref into another file", none, labels("a.yaml", yaml("x", "x", "").replace("#/components/x/x", "schemas.yaml#/components/schemas/Pet")))
         assertEquals("a section from another file", none, labels("b.yaml", yaml("schemas", "Pet", "components:\n  schemas:\n    ${d}ref: './schemas.yaml'\n")))
+        assertEquals("the same in JSON", none, labels("b.json", "{\"openapi\": \"3.0.3\", \"paths\": {\"/p\": {\"${d}ref\": \"#/components/schemas/Pet\"}}, \"components\": {\"schemas\": {\"${d}ref\": \"./schemas.yaml\"}}}"))
+        assertEquals("all the components from another file, in JSON", none, labels("c.json", "{\"openapi\": \"3.0.3\", \"paths\": {\"/p\": {\"${d}ref\": \"#/components/schemas/Pet\"}}, \"components\": {\"${d}ref\": \"./schemas.yaml\"}}"))
         assertEquals("a merged section", none, labels("c.yaml", yaml("schemas", "Pet", "x: &x\n  A: {}\ncomponents:\n  schemas:\n    <<: *x\n")))
         assertEquals("an aliased section", none, labels("d.yaml", yaml("schemas", "Pet", "x: &x\n  A: {}\ncomponents:\n  schemas: *x\n")))
         assertEquals("a section that is a list", none, labels("e.yaml", yaml("schemas", "Pet", "components:\n  schemas: []\n")))
@@ -222,6 +241,27 @@ class RefFixesTest : BasePlatformTestCase() {
         myFixture.configureByText("order.yaml", "Order:\n  properties:\n    a:\n      ${d}ref: '#/components/schemas/Pet'\n    b:\n      ${d}ref: '#/definitions/Pet'\n")
         assertEquals("both are reported", 2, broken().size)
         assertEquals(emptyList<String>(), offered().map { it.text })
+    }
+
+    /** A spec written inside a text of another file, where the IDE injects JSON. */
+    fun `test a ref in an injected fragment gets no fix`() {
+        val manager = InjectedLanguageManager.getInstance(project)
+        manager.registerMultiHostInjector(object : MultiHostInjector {
+            override fun getLanguagesToInject(registrar: MultiHostRegistrar, context: PsiElement) {
+                registrar.startInjecting(JsonLanguage.INSTANCE).addPlace(null, null, context as PsiLanguageInjectionHost, TextRange(1, context.textLength - 1)).doneInjecting()
+            }
+
+            override fun elementsToInjectIn() = listOf(YAMLQuotedText::class.java)
+        }, testRootDisposable)
+        val spec = "{\"openapi\": \"3.0.3\", \"paths\": {\"/p\": {\"${d}ref\": \"#/components/schemas/Pet\"}}}"
+        myFixture.configureByText("a.yaml", "example: '$spec'\n")
+        val ref = manager.findInjectedElementAt(myFixture.file, myFixture.file.text.indexOf("#/"))!!.parent
+        assertEquals("#/components/schemas/Pet", (ref as JsonStringLiteral).value)
+        assertEquals(emptyList<String>(), RefFixes.of(ref, ref.value).map { it.text })
+
+        myFixture.configureByText("b.json", spec)
+        val same = PsiTreeUtil.findChildrenOfType(myFixture.file, JsonStringLiteral::class.java).single { it.value == ref.value }
+        assertEquals("in a file of its own", listOf("Create 'Pet' in components/schemas"), RefFixes.of(same, ref.value).map { it.text })
     }
 
     fun `test nothing is offered without a license`() {
@@ -261,6 +301,20 @@ class RefFixesTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test a comment inside an empty section is never lost`() {
+        val specs = mapOf(
+            "a.json" to "{\"openapi\": \"3.0.3\", \"paths\": {\"/p\": {\"${d}ref\": \"#/components/schemas/Pet\"}}, \"components\": {\"schemas\": { /* mine */ }}}",
+            "b.yaml" to yaml("schemas", "Pet", "components:\n  schemas: { # mine\n    }\n"),
+        )
+        for ((name, text) in specs) {
+            said.clear()
+            myFixture.configureByText(name, text)
+            myFixture.launchAction(offered().single())
+            assertEquals(name, text, myFixture.file.text)
+            assertEquals(name, 1, said.size)
+        }
+    }
+
     fun `test a spec with a syntax error isn't edited`() {
         val text = "{\"openapi\": \"3.0.3\", \"paths\": {\"/p\": {\"${d}ref\": \"#/components/schemas/Pet\"}}, \"tags\": }"
         myFixture.configureByText("a.json", text)
@@ -276,6 +330,31 @@ class RefFixesTest : BasePlatformTestCase() {
         myFixture.launchAction(offered().single())
         assertEquals(text, myFixture.file.text)
         assertEquals(1, said.size)
+    }
+
+    /** It took minutes when each ref was a change of its own. The limit is far above what it takes, for slow machines. */
+    fun `test a large spec with thousands of refs`() {
+        val schemas = (1..4_000).joinToString("") { "    S$it:\n      type: object\n      properties:\n        id:\n          type: string\n        next:\n          ${d}ref: '#/definitions/S${it % 4_000 + 1}'\n" }
+        val text = "openapi: 3.0.3\npaths:\n  /p:\n    ${d}ref: '#/components/schemas/Pet'\ncomponents:\n  schemas:\n$schemas"
+        myFixture.configureByText("a.yaml", text)
+        val ref = myFixture.file.findElementAt(text.indexOf("#/components"))!!.parent
+        val old = myFixture.file.findElementAt(text.indexOf("#/definitions"))!!.parent
+        val caretAt = text.indexOf("S3999:")
+        myFixture.editor.caretModel.moveToOffset(caretAt)
+        fun timed(what: String, work: () -> Unit) {
+            val start = System.nanoTime()
+            work()
+            val seconds = (System.nanoTime() - start) / 1_000_000_000
+            assertTrue("$what took $seconds s", seconds < 30)
+        }
+        timed("changing every ref") { RefFixes.of(old, "#/definitions/S2").last().invoke(project, myFixture.editor, myFixture.file) }
+        val changed = text.replace("#/definitions/", "#/components/schemas/")
+        assertEquals(changed, myFixture.editor.document.text)
+        assertEquals("the caret keeps its place", changed.indexOf("S3999:"), myFixture.editor.caretModel.offset)
+        timed("creating a component") { RefFixes.of(ref, "#/components/schemas/Pet").single().invoke(project, myFixture.editor, myFixture.file) }
+        assertEquals(changed + "    Pet:\n      type: object\n", myFixture.editor.document.text)
+        timed("checking every ref") { assertEquals(emptyList<String>(), broken().map { it.message }) }
+        timed("looking for unused components") { assertEquals(emptyList<String>(), UnusedComponents.of(myFixture.file).map { it.name }) }
     }
 
     fun `test the preview shows the new lines and changes nothing`() {
