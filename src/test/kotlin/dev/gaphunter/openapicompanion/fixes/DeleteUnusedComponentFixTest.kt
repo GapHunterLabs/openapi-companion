@@ -1,6 +1,7 @@
 package dev.gaphunter.openapicompanion.fixes
 
 import com.intellij.codeInsight.intention.IntentionAction
+import com.intellij.codeInspection.ex.QuickFixWrapper
 import com.intellij.notification.Notification
 import com.intellij.notification.Notifications
 import com.intellij.openapi.command.WriteCommandAction
@@ -77,7 +78,7 @@ class DeleteUnusedComponentFixTest : BasePlatformTestCase() {
 
     fun `test a component that ends in a block text`() {
         val text = head + "    A:\n      description: |\n        One\n\n        # not a comment\n\n    B:\n      type: object\n"
-        assertEquals(head + "    B:\n      type: object\n", delete("a.yaml", text, "A").replace("\n\n    B", "\n    B"))
+        assertEquals(head + "\n    B:\n      type: object\n", delete("a.yaml", text, "A"))
     }
 
     fun `test flow style`() {
@@ -184,6 +185,7 @@ class DeleteUnusedComponentFixTest : BasePlatformTestCase() {
         open("a.yaml", head + "    A:\n      type: object\n    B:\n      type: object\n")
         assertEquals(listOf("Delete unused component 'A'", "Delete unused component 'B'"), fixes().map { it.text }.sorted())
         assertEquals(emptyList<String>(), myFixture.getAllQuickFixes().map { it.text }.filter { it.startsWith("Fix all") })
+        assertEquals("in the results of a whole project", listOf(false, false), fixes().map { QuickFixWrapper.unwrap(it)!!.availableInBatchMode() })
     }
 
     fun `test the preview shows the lines that go and changes nothing`() {

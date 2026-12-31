@@ -132,7 +132,7 @@ class RefFixesTest : BasePlatformTestCase() {
     fun `test an empty object with a comment`() {
         assertEquals(
             yaml("schemas", "Pet", "components:\n  schemas: # shared\n    Pet:\n      type: object\n"),
-            run("a.yaml", yaml("schemas", "Pet", "components:\n  schemas: {} # shared\n"), "Create 'Pet' in components/schemas").replace("schemas:  #", "schemas: #"),
+            run("a.yaml", yaml("schemas", "Pet", "components:\n  schemas: {} # shared\n"), "Create 'Pet' in components/schemas"),
         )
     }
 

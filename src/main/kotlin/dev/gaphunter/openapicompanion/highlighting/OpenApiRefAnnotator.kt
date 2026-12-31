@@ -8,6 +8,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import dev.gaphunter.openapicompanion.detection.RefConventionMismatch
 import dev.gaphunter.openapicompanion.detection.SpecFiles
+import dev.gaphunter.openapicompanion.fixes.RefFixes
 import dev.gaphunter.openapicompanion.licensing.CheckLicense
 import dev.gaphunter.openapicompanion.licensing.LicenseNotice
 import dev.gaphunter.openapicompanion.reference.JsonOpenApiRefReference
@@ -30,6 +31,8 @@ import org.jetbrains.yaml.psi.YAMLScalar
  * return null when unlicensed (100% Paid, no free tier), so without this
  * case every `$ref` would look broken. Instead [licenseNotice] says once
  * per IDE session that a license is needed ([LicenseNotice]).
+ *
+ * The warning offers the fixes that can make the ref resolve ([RefFixes]).
  *
  * A remote ref (`http(s)://`, `//host/...`) is left alone: nothing is ever
  * fetched, so it is neither called broken nor counted.
@@ -77,9 +80,8 @@ class OpenApiRefAnnotator(
             } else {
                 "Cannot resolve reference '$refText'"
             }
-            holder.newAnnotation(HighlightSeverity.WARNING, message)
-                .range(element.textRange)
-                .create()
+            val annotation = holder.newAnnotation(HighlightSeverity.WARNING, message).range(element.textRange)
+            RefFixes.of(element, refText).fold(annotation) { builder, fix -> builder.withFix(fix) }.create()
             // Only the real "broken reference" finding counts towards the CTA --
             // the "license required" branch above is a monetization gate, not a
             // problem in the user's spec, and must never inflate the counter.

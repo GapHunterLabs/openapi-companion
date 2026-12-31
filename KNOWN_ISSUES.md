@@ -13,14 +13,13 @@ project, so the ref gets the "Cannot resolve reference" warning.
 
 Meanwhile: write the ref relative to the file that holds it, for example `../schemas/pet.yaml`.
 
-## A `$ref` with mixed-case or partial percent escapes doesn't count as a use
+## A `$ref` in a very large file isn't seen by the unused-component check
 
-The unused-component check looks for each component's pointer as written, fully percent-encoded with upper-case
-hex digits, and fully encoded with lower-case ones. A ref that mixes the two cases (`%7b...%7D`), or encodes only
-some of the characters of the pointer, isn't found, so the component it points to can be shown as potentially
-unused. Navigation and the broken-ref warning aren't affected: they decode the ref first.
+The IDE doesn't index the text of a file over 2.5 MB (its default limit), so a component whose only ref is in such a
+file is shown as potentially unused. "Delete unused component" reads the YAML and JSON files of the project from 1 MB
+to 20 MB before it deletes anything, so it keeps that component. A file over 20 MB isn't read.
 
-Meanwhile: write the escapes of one ref in a single case.
+Meanwhile: check by hand before deleting a component if the project has a YAML or JSON file over 20 MB.
 
 ## Not tested yet
 

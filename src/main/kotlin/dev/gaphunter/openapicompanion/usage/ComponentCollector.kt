@@ -35,6 +35,9 @@ object ComponentCollector {
     private val SWAGGER2_SECTIONS = listOf(listOf("definitions"))
     private val SCHEMA_SECTION_KEYS = setOf("schemas", "definitions")
 
+    /** Keys that bring a section in from somewhere else (`schemas: {$ref: ./schemas.yaml}`, a YAML merge), not names. */
+    private val NOT_COMPONENTS = setOf(REF_KEYWORD, "<<")
+
     fun collect(file: PsiFile, version: SpecVersion): List<ComponentDeclaration<PsiElement>> {
         val sections = if (version == SpecVersion.OPENAPI_3) OAS3_SECTIONS else SWAGGER2_SECTIONS
         return when (file) {
@@ -51,7 +54,7 @@ object ComponentCollector {
                 mapping?.getKeyValueByKey(key)?.value as? YAMLMapping
             } ?: return@flatMap emptyList()
             val isSchemaSection = path.last() in SCHEMA_SECTION_KEYS
-            section.keyValues.map { keyValue ->
+            section.keyValues.filter { it.keyText !in NOT_COMPONENTS }.map { keyValue ->
                 ProgressManager.checkCanceled()
                 val body = if (isSchemaSection) keyValue.value as? YAMLMapping else null
                 val discriminator = body?.getKeyValueByKey("discriminator")
@@ -77,7 +80,7 @@ object ComponentCollector {
                 obj?.findProperty(key)?.value as? JsonObject
             } ?: return@flatMap emptyList()
             val isSchemaSection = path.last() in SCHEMA_SECTION_KEYS
-            section.propertyList.map { property ->
+            section.propertyList.filter { it.name !in NOT_COMPONENTS }.map { property ->
                 ProgressManager.checkCanceled()
                 val body = if (isSchemaSection) property.value as? JsonObject else null
                 val discriminator = body?.findProperty("discriminator")

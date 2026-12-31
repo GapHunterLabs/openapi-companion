@@ -7,6 +7,8 @@ IntelliJ-based IDEs (2024.3 or later) that works on OpenAPI 3.x and Swagger 2.0 
   or YAML, including split-out fragment files.
 - **Broken `$ref` warnings**, with a specific explanation when a ref uses the other version's convention
   (`#/definitions/` in OpenAPI 3.x, `#/components/` in Swagger 2.0).
+- **Quick fixes**: change a ref to this version's path, one or all of the file; create the component a ref is
+  missing; delete a component nothing uses.
 - **Unused components**: schemas, responses, parameters and the rest of `components` (or Swagger 2.0
   `definitions`) that nothing in the project references are grayed out, like unused code.
 - **Examples checked against their schema**: an `example` or `default` that contradicts the schema it
@@ -51,6 +53,26 @@ in JSON. The spec is recognized by its content, never by its file name.
   or quote a file outside it. A spec opened on its own, outside any project, can use the files below its own
   folder.
 
+### Quick fixes
+
+Alt+Enter on a warning:
+
+- **Change to '#/components/schemas/Pet'**: for a ref that uses the other version's path, such as
+  `#/definitions/Pet` in an OpenAPI 3.x spec. A second action changes every such ref in the file, for a spec that
+  was migrated by hand.
+- **Create 'Pet' in components/schemas**: for a ref into the same file whose component doesn't exist. It adds the
+  least content that is valid for its kind (`type: object` for a schema, a `description: TODO` for a response) and
+  puts the caret there. It works for schemas, responses, parameters, examples, request bodies, headers, links and
+  callbacks, and for Swagger 2.0 `definitions`, `parameters` and `responses`.
+- **Delete unused component 'Pet'**: searches the project again and deletes the component only if it still has no
+  use. It works on one component at a time, because a use from another repository can't be seen. A comment above the
+  component stays.
+
+The first is offered only when the new path resolves, and the second only when this file is where the component
+belongs: not when its section comes from another file or from a YAML alias. Before a component is added or deleted, the
+result is compared with the spec as it was. If something else would change, or the file has a syntax error, it stays as
+it is and a notification says so. Each fix is one undo step, and the file keeps its layout.
+
 ### Unused components
 
 A reusable component that no `$ref` in the project points to is shown grayed out: a schema, response, parameter,
@@ -63,10 +85,14 @@ other format. Never reported, by design:
 
 - `securitySchemes`, which are used by name in `security`, never through `$ref`;
 - a schema named in a `discriminator` mapping, or an implicit discriminator subtype (a schema whose `allOf`
-  points at a schema that declares a `discriminator`).
+  points at a schema that declares a `discriminator`);
+- a schema with an `$id` or an `$anchor` of its own, which can be referenced by that name;
+- a component that a YAML alias takes, whole or in part.
+
+The check needs the project to search in, so it doesn't run on a spec opened from outside it.
 
 Two files declaring a component with the same name share their references, and a reference from another
-repository can't be seen, hence "potentially unused". Nothing is removed automatically. Settings > Editor >
+repository can't be seen, hence "potentially unused". Nothing is removed unless you ask for it. Settings > Editor >
 Inspections > OpenAPI Companion turns the check off or changes its severity.
 
 ### Example and default values checked against their schema

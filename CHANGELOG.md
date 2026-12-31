@@ -4,6 +4,39 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Quick fixes on a broken `$ref`**, with Alt+Enter on the warning, in
+  JSON and YAML, for OpenAPI 3.x and Swagger 2.0:
+  - *Change to '#/components/schemas/Pet'*, when the ref uses the other
+    version's path (`#/definitions/Pet`) and the schema is where this
+    version keeps it. A second action changes every such ref in the file.
+  - *Create 'Pet' in components/schemas*, when a ref into the same file
+    names a component the spec doesn't have. The new component goes after
+    the last one of its section, in the file's own layout, with the least
+    content that is valid for its kind.
+- **Delete an unused component** from its warning, one at a time. The
+  project is searched again first, so a component that got a use after
+  the warning is kept.
+- **No fix touches the rest of the spec.** Before a component is added or
+  deleted, the result is compared with the spec as it was. If anything
+  else would change, the file stays as it is and a notification says so.
+
+### Fixed
+
+- **Components that are in use are no longer called unused** when:
+  - the ref is written with escapes: `#\/components\/schemas\/Pet`, as PHP
+    writes JSON, a letter written by its code, or percent escapes in
+    mixed case or on some characters only;
+  - a YAML alias takes the component or a part of it;
+  - the schema has an `$id` or an `$anchor` of its own to be referenced
+    by;
+  - the spec is outside the project, where the search for refs doesn't
+    reach even the spec itself. The check no longer runs there.
+- **A section that comes from somewhere else has no component called
+  `$ref` or `<<`.** With `schemas: {$ref: ./schemas.yaml}`, or a YAML
+  merge key in the section, that key was called an unused component.
+
 ## [2026.4.4]
 
 ### Changed

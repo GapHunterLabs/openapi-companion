@@ -13,10 +13,7 @@ import dev.gaphunter.openapicompanion.licensing.CheckLicense
  * purely against local files, through [OpenApiRefTarget]: it only ever
  * walks relative to the referencing file's own directory, into a JSON or
  * a YAML file. There is no HTTP client anywhere in this plugin; an
- * `http(s)://` $ref never resolves and is never fetched. This is the
- * direct fix for the cited competitor complaint: a paid alternative in
- * this exact space doesn't support external references at all ("not
- * usable").
+ * `http(s)://` $ref never resolves and is never fetched.
  *
  * [isLicensed] is injectable (defaults to the real [CheckLicense] check)
  * so tests can exercise real resolution logic without a live

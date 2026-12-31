@@ -11,7 +11,9 @@ YAML and JSON file in the project, including split-out fragment files and files 
   <li><code>securitySchemes</code> &mdash; they are used by name in <code>security</code>, never through <code>$ref</code>.</li>
   <li>A schema named in a <code>discriminator</code> mapping, or an implicit discriminator subtype (a schema whose
     <code>allOf</code> points at a schema that declares a <code>discriminator</code>).</li>
+  <li>A schema with an <code>$id</code> or an <code>$anchor</code> of its own, which can be referenced by that name.</li>
 </ul>
-<p>&ldquo;Potentially&rdquo; unused: a reference from another repository can't be seen from here.</p>
+<p>&ldquo;Potentially&rdquo; unused: a reference from another repository can't be seen from here.
+The quick fix deletes one component at a time, after searching the project again.</p>
 </body>
 </html>
