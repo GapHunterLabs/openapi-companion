@@ -100,13 +100,13 @@ class SpecLifecycleEdgeTest : BasePlatformTestCase() {
         assertEquals(emptyList<String>(), myFixture.doHighlighting().mapNotNull { it.description }.filter { it.startsWith("Potentially unused component") })
     }
 
-    /** Deleting a component a consumer elsewhere still needs can't be undone: no fix offers it. */
-    fun `test no quick fix deletes an unused component`() {
+    /** A consumer in another repository can't be seen: a component is deleted one by one, by name, never all at once. */
+    fun `test the only fix that deletes an unused component names it`() {
         myFixture.enableInspections(OpenApiYamlUnusedComponentInspection { true })
         myFixture.configureByText("api.yaml", "openapi: 3.0.3\npaths: {}\ncomponents:\n  schemas:\n    Lonely:\n      type: object\n")
         val flagged = myFixture.doHighlighting().filter { it.description?.startsWith("Potentially unused component") == true }
         assertEquals(1, flagged.size)
         val fixes = myFixture.getAllQuickFixes().map { it.text }
-        assertFalse(fixes.toString(), fixes.any { it.contains("delete", ignoreCase = true) || it.contains("remove", ignoreCase = true) })
+        assertEquals(listOf("Delete unused component 'Lonely'"), fixes.filter { it.contains("delete", ignoreCase = true) || it.contains("remove", ignoreCase = true) })
     }
 }
